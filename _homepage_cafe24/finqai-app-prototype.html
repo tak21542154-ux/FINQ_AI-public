@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>핀큐AI 앱 구조 재현 (정적 프로토타입)</title>
+<!--
+  finqai-app-prototype.html — 실제 핀큐AI(알파시스템) 모바일 앱 구조를 HTML로 재현한 정적 프로토타입.
+  기준: alpha-mobile (Expo) — 탭 홈/시스템/계좌/정보/시세, 다크 네이비 + 빨간 α(#FF231F),
+        한국식 매수=빨강/매도=파랑, 토스식 홈 자산카드.
+  ⚠️ 정적 재현입니다. 실제 계좌·시세 데이터에 연결돼 있지 않고(§178 — 실 앱은 미연결 시 '—' 정직 표시),
+     라이브 서비스가 아니며 어느 라이브 페이지에서도 링크하지 않고 배포 대상이 아닙니다.
+-->
+<style>
+  :root{
+    --bg:#1a1a2e;--canvas:#0f0f1a;--surface:#2a2a4a;--surface2:#3a3a5a;--elev:#32325a;
+    --tabbg:#0f1929;--border:#3a3a5a;--border-d:#252540;--input:#1f1f2e;
+    --brand:#FF231F;--brand-d:#c41b19;--buy:#FF231F;--sell:#3691FF;
+    --text:#fff;--text2:#c8c8d8;--muted:#8a8aa0;--label:#9090a8;
+    --success:#4CD964;--warning:#FFD60A;--beige:#a89478;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;
+    background:linear-gradient(160deg,#20213a,#0f0f1a 60%);color:var(--text);-webkit-font-smoothing:antialiased;
+    letter-spacing:-.02em;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px 40px}
+  .note{max-width:400px;width:100%;background:#0f1929;border:1px solid var(--border-d);color:var(--text2);border-radius:12px;
+    padding:11px 15px;font-size:12px;line-height:1.55;margin-bottom:18px}
+  .note b{color:#ff6b68}
+
+  .phone{width:100%;max-width:400px;background:var(--bg);border-radius:38px;box-shadow:0 30px 80px rgba(0,0,0,.5);
+    overflow:hidden;position:relative;border:1px solid #33334d;display:flex;flex-direction:column;height:812px}
+  .statusbar{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:700;color:var(--text);background:var(--canvas)}
+  .apphead{background:var(--canvas);padding:8px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-d)}
+  .logo{display:flex;align-items:center;gap:7px;font-weight:800;font-size:18px}
+  .logo .a{font-style:italic;color:var(--brand);font-size:22px;line-height:1;font-weight:900}
+  .headicons{display:flex;gap:14px;font-size:17px;color:var(--text2)}
+
+  .screen{flex:1;overflow-y:auto;padding:16px 15px 92px;background:var(--bg)}
+  .panel{display:none;animation:fade .22s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .greet{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;margin:2px 2px 14px}
+  .wsdot{width:8px;height:8px;border-radius:50%;background:var(--success)}
+  .sec-title{font-size:12.5px;font-weight:800;color:var(--label);margin:20px 4px 10px;letter-spacing:0}
+
+  .asset{background:linear-gradient(150deg,#2f3056,#25264a);border:1px solid var(--border);border-radius:20px;padding:20px}
+  .asset .top{display:flex;align-items:center;justify-content:space-between}
+  .asset .lbl{font-size:13px;color:var(--text2);font-weight:700}
+  .acct{display:flex;align-items:center;gap:3px;background:rgba(255,255,255,.06);border-radius:20px;padding:5px 10px;font-size:12px;color:var(--text2);font-weight:600}
+  .asset .val{font-size:30px;font-weight:800;margin:14px 0 4px;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .asset .pnl{font-size:13.5px;color:var(--muted);font-weight:600}
+  .sysrow{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+  .sysdot{width:9px;height:9px;border-radius:50%;background:var(--brand)}
+  .systxt{font-size:13.5px;font-weight:700}
+  .sw{width:42px;height:24px;border-radius:20px;background:var(--brand);position:relative;flex-shrink:0}
+  .sw::after{content:"";position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:#fff}
+
+  .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+  .act{background:var(--surface);border:1px solid var(--border-d);border-radius:16px;padding:15px 4px;text-align:center;cursor:pointer;transition:.12s}
+  .act:active{transform:scale(.96)}
+  .act .i{font-size:22px}
+  .act .l{font-size:11.5px;font-weight:700;color:var(--text2);margin-top:7px}
+
+  .card{background:var(--surface);border:1px solid var(--border-d);border-radius:16px;overflow:hidden;margin-top:12px}
+  .navrow{display:flex;align-items:center;gap:13px;padding:15px 16px;border-bottom:1px solid var(--border-d);cursor:pointer}
+  .navrow:last-child{border-bottom:0}
+  .navrow .ni{width:38px;height:38px;border-radius:11px;background:rgba(255,35,31,.12);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+  .navrow .nb{flex:1}
+  .navrow .nt{font-size:14.5px;font-weight:700}
+  .navrow .ns{font-size:12px;color:var(--muted);margin-top:2px}
+  .navrow .arr{color:var(--muted);font-size:15px}
+
+  .setrow{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;border-bottom:1px solid var(--border-d);font-size:14px;font-weight:600;color:var(--text2);cursor:pointer}
+  .setrow:last-child{border-bottom:0}
+  .setrow .arr{color:var(--muted)}
+  .setrow .badge{font-size:11px;font-weight:800;color:var(--beige);background:rgba(168,148,120,.16);border-radius:6px;padding:2px 8px}
+
+  .empty{background:var(--surface);border:1px dashed var(--border);border-radius:16px;padding:30px 18px;text-align:center;margin-top:12px}
+  .empty .ei{font-size:30px;opacity:.5}
+  .empty .et{font-size:13.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+  .addbtn{width:100%;margin-top:12px;background:var(--brand);color:#fff;border:0;border-radius:14px;padding:14px;font-size:14.5px;font-weight:800;font-family:inherit;cursor:pointer}
+  .addbtn:active{background:var(--brand-d)}
+  .ghostbtn{width:100%;margin-top:8px;background:var(--surface2);color:var(--text);border:0;border-radius:14px;padding:13px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+
+  /* 시세 */
+  .exwrap .exhead{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:700;padding:0 4px 8px}
+  .quote{display:flex;align-items:center;justify-content:space-between;padding:13px 4px;border-bottom:1px solid var(--border-d)}
+  .quote .qn{font-size:14.5px;font-weight:700}
+  .quote .qc{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .quote .qp{text-align:right}
+  .quote .qv{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+  .quote .qd{font-size:12px;font-weight:700;margin-top:2px}
+  .up{color:var(--buy)} .down{color:var(--sell)}
+  .demo{display:inline-block;font-size:10px;font-weight:800;color:var(--muted);background:rgba(255,255,255,.06);border-radius:6px;padding:2px 7px;margin-left:6px;letter-spacing:0}
+
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:70px;background:var(--tabbg);border-top:1px solid var(--border-d);display:flex;padding:6px 2px}
+  .tab{flex:1;background:none;border:0;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:10.5px;font-weight:700}
+  .tab .ti{font-size:20px;line-height:1;filter:grayscale(1) opacity(.65)}
+  .tab.active{color:var(--brand)}
+  .tab.active .ti{filter:none}
+  .disc{max-width:400px;width:100%;font-size:11px;color:var(--muted);text-align:center;margin-top:14px;line-height:1.6}
+</style>
+</head>
+<body>
+  <div class="note">🔧 <b>핀큐AI 앱 구조 재현 (정적 프로토타입)</b> · 실제 모바일 앱(alpha-mobile) 기준으로 다시 만들었습니다 — 탭 홈/시스템/계좌/정보/시세, 다크+빨간 α. <b>실데이터·라이브 연결 없음</b>: 실제 앱은 미연결 시 자산을 '—'로 정직하게 표시합니다(§178).</div>
+
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+    <div class="apphead">
+      <div class="logo"><span class="a">α</span> 핀큐AI</div>
+      <div class="headicons"><span>🔔</span><span>⚙️</span></div>
+    </div>
+
+    <div class="screen">
+      <!-- 홈 -->
+      <section class="panel active" id="p-home">
+        <div class="greet">안녕하세요, 회원님 <span class="wsdot"></span></div>
+        <div class="asset">
+          <div class="top"><span class="lbl">내 투자</span><span class="acct">연결된 계좌 없음 ›</span></div>
+          <div class="val">—</div>
+          <div class="pnl">계좌를 연결하면 실시간 자산이 표시됩니다</div>
+          <div class="sysrow"><span class="sysdot"></span><span class="systxt">시스템트레이딩 실행 중</span><span style="flex:1"></span><span class="sw"></span></div>
+        </div>
+        <div class="acts">
+          <div class="act" onclick="go('system')"><div class="i">📅</div><div class="l">예약매매</div></div>
+          <div class="act" onclick="go('system')"><div class="i">🧩</div><div class="l">인스턴스</div></div>
+          <div class="act" onclick="go('info')"><div class="i">🎯</div><div class="l">AI 포착</div></div>
+          <div class="act" onclick="go('system')"><div class="i">🎮</div><div class="l">모의투자</div></div>
+        </div>
+        <div class="sec-title">시작 가이드</div>
+        <div class="card"><div class="setrow">🚀 계좌(인스턴스) 연결하기<span class="arr">›</span></div><div class="setrow">첫 예약매매 규칙 만들기<span class="arr">›</span></div><div class="setrow">텔레그램 알림 연결<span class="arr">›</span></div></div>
+      </section>
+
+      <!-- 시스템 -->
+      <section class="panel" id="p-system">
+        <div class="sec-title">빠른 진입</div>
+        <div class="card">
+          <div class="navrow"><div class="ni">👛</div><div class="nb"><div class="nt">통합 포트폴리오</div><div class="ns">5자산군 KRW 환산</div></div><span class="arr">›</span></div>
+          <div class="navrow"><div class="ni">📅</div><div class="nb"><div class="nt">예약 매매</div><div class="ns">내 조건 자동 매매</div></div><span class="arr">›</span></div>
+          <div class="navrow"><div class="ni">🧩</div><div class="nb"><div class="nt">인스턴스</div><div class="ns">5자산군 계좌</div></div><span class="arr">›</span></div>
+          <div class="navrow"><div class="ni">🎯</div><div class="nb"><div class="nt">스나이퍼</div><div class="ns">조건 도달 즉시 포착·실행</div></div><span class="arr">›</span></div>
+        </div>
+        <div class="sec-title">매매 설정</div>
+        <div class="card">
+          <div class="setrow">매수금 제한 설정 <span class="arr">›</span></div>
+          <div class="setrow">매수전략 설정 <span class="badge">하락폭·배수·회차</span></div>
+          <div class="setrow">회차별 매도전략 <span class="badge">목표·분할·손절</span></div>
+          <div class="setrow">시스템 트레이딩 설정 <span class="badge">전략·AI 모드</span></div>
+          <div class="setrow">알림 설정 <span class="arr">›</span></div>
+        </div>
+      </section>
+
+      <!-- 계좌 -->
+      <section class="panel" id="p-account">
+        <div class="sec-title">내 계좌</div>
+        <div class="empty"><div class="ei">👛</div><div class="et">연결된 계좌(인스턴스)가 없습니다.<br>계좌를 연결하면 실시간 잔고가 표시됩니다.</div></div>
+        <button class="addbtn" type="button">+ 인스턴스 추가</button>
+        <button class="ghostbtn" type="button" onclick="go('system')">모의투자로 먼저 체험</button>
+        <div class="sec-title">주문 내역</div>
+        <div class="empty"><div class="ei">🧾</div><div class="et">표시할 체결·주문 내역이 없습니다.</div></div>
+      </section>
+
+      <!-- 정보 -->
+      <section class="panel" id="p-info">
+        <div class="sec-title">AI · 리서치</div>
+        <div class="card">
+          <div class="navrow"><div class="ni">🤖</div><div class="nb"><div class="nt">AI 리서치</div><div class="ns">멀티에이전트 종목 분석</div></div><span class="arr">›</span></div>
+          <div class="navrow"><div class="ni">🎯</div><div class="nb"><div class="nt">AI 포착종목</div><div class="ns">기술적 신호 기반 후보(참고)</div></div><span class="arr">›</span></div>
+          <div class="navrow"><div class="ni">🔔</div><div class="nb"><div class="nt">라이브 시그널</div><div class="ns">조건 도달 실시간 알림</div></div><span class="arr">›</span></div>
+          <div class="navrow"><div class="ni">📰</div><div class="nb"><div class="nt">브리핑</div><div class="ns">장 요약·이슈</div></div><span class="arr">›</span></div>
+        </div>
+        <div class="sec-title">커뮤니티</div>
+        <div class="card">
+          <div class="navrow"><div class="ni">💬</div><div class="nb"><div class="nt">커뮤니티</div><div class="ns">익명 정보 공유 + AI 코멘트</div></div><span class="arr">›</span></div>
+          <div class="navrow"><div class="ni">🏪</div><div class="nb"><div class="nt">전략 마켓플레이스</div><div class="ns">조건식·전략 설정 공유·복제</div></div><span class="arr">›</span></div>
+        </div>
+      </section>
+
+      <!-- 시세 -->
+      <section class="panel" id="p-market">
+        <div class="sec-title">시세 <span class="demo">예시</span></div>
+        <div class="exwrap card" style="padding:6px 14px">
+          <div class="exhead"><span>종목</span><span>현재가 / 등락</span></div>
+          <div class="quote"><div><div class="qn">삼성전자</div><div class="qc">005930 · KOSPI</div></div><div class="qp"><div class="qv up">71,200</div><div class="qd up">▲ +1.42%</div></div></div>
+          <div class="quote"><div><div class="qn">카카오</div><div class="qc">035720 · KOSPI</div></div><div class="qp"><div class="qv down">48,050</div><div class="qd down">▼ -0.83%</div></div></div>
+          <div class="quote"><div><div class="qn">NAVER</div><div class="qc">035420 · KOSPI</div></div><div class="qp"><div class="qv up">168,900</div><div class="qd up">▲ +0.35%</div></div></div>
+          <div class="quote" style="border-bottom:0"><div><div class="qn">비트코인</div><div class="qc">BTC · 업비트</div></div><div class="qp"><div class="qv down">96,120,000</div><div class="qd down">▼ -1.10%</div></div></div>
+        </div>
+        <p style="font-size:11.5px;color:var(--muted);text-align:center;margin-top:12px">※ 시세는 예시입니다. 실제 앱은 이용 중인 증권사·거래소 실시세를 표시합니다. (한국식: 상승=빨강, 하락=파랑)</p>
+      </section>
+    </div>
+
+    <nav class="tabbar">
+      <button class="tab active" data-t="home" type="button" onclick="go('home')"><span class="ti">🏠</span>홈</button>
+      <button class="tab" data-t="system" type="button" onclick="go('system')"><span class="ti">📊</span>시스템</button>
+      <button class="tab" data-t="account" type="button" onclick="go('account')"><span class="ti">👛</span>계좌</button>
+      <button class="tab" data-t="info" type="button" onclick="go('info')"><span class="ti">📄</span>정보</button>
+      <button class="tab" data-t="market" type="button" onclick="go('market')"><span class="ti">📈</span>시세</button>
+    </nav>
+  </div>
+
+  <p class="disc">실제 앱(alpha-mobile) 구조 기반 정적 재현 · 실데이터·라이브 연결 없음 · 배포 대상 아님</p>
+
+<script>
+  function go(t){
+    document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active')});
+    var map={home:'p-home',system:'p-system',account:'p-account',info:'p-info',market:'p-market'};
+    var el=document.getElementById(map[t]); if(el)el.classList.add('active');
+    document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('active',b.dataset.t===t)});
+    var sc=document.querySelector('.screen'); if(sc)sc.scrollTop=0;
+  }
+</script>
+</body>
+</html>

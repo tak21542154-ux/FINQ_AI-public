@@ -1,0 +1,33 @@
+<?php
+/**
+ * 알파시스템 어드민 환경설정 — 운영 시 alpha_env.php 로 복사하여 값 채울 것.
+ *
+ *   cp data/alpha_env.php.example data/alpha_env.php
+ *
+ *  운영 권장:
+ *    1) Railway 백엔드에 환경변수 ALPHA_ADMIN_SERVER_TOKEN=<랜덤 32자> 설정
+ *    2) 같은 값을 아래 ALPHA_ADMIN_SERVER_TOKEN 에 기입
+ *    3) Cafe24 SFTP 로 data/ 폴더 권한을 0700 정도로 잠가서 외부 노출 차단
+ */
+
+// 백엔드 API URL
+define('ALPHA_API_URL', 'https://openclaw-workspace-production-e49e.up.railway.app');
+
+// 어드민 서버-서버 공유 토큰 (백엔드 ALPHA_ADMIN_SERVER_TOKEN 과 동일)
+// 빈 값이면 토큰 헤더 미전송 → 백엔드도 무인증 허용 (개발 모드)
+define('ALPHA_ADMIN_SERVER_TOKEN', '');
+
+// ─── 2026-07 보안 리팩터 — 시크릿은 이 파일(서버 전용)에만 ─────────────
+// 홈페이지↔백엔드 공유 API 키 (백엔드 env CAFE24_API_KEY 와 동일 값, 랜덤 32자 권장)
+// alpha_license_api.php 인증 + alpha_profit.php → /api/admin/profit 호출에 사용
+define('ALPHA_API_KEY', '');
+
+// 그누보드 MySQL 접속 (alpha_license_api.php / alpha_renewal.php 가 사용 — 소스 하드코딩 대체)
+define('ALPHA_DB_HOST', 'localhost');
+define('ALPHA_DB_USER', '');
+define('ALPHA_DB_PASS', '');
+define('ALPHA_DB_NAME', '');
+
+// 텔레그램 알림 봇 (alpha_push.php 가 사용 — 소스 하드코딩 대체)
+define('ALPHA_TELEGRAM_BOT_TOKEN', '');
+define('ALPHA_TELEGRAM_CHAT_ID', '');

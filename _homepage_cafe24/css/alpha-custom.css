@@ -1,0 +1,284 @@
+/* alpha-custom.css — 알파시스템 폼/페이지 공통 스타일 */
+
+/* ── 페이지 컨테이너 ── */
+.alpha-page {
+  min-height: 100vh;
+  padding: 40px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.alpha-container {
+  width: 100%;
+  max-width: 520px;
+}
+
+/* ── 페이지 타이틀 ── */
+.alpha-page-title {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+/* 182회차: trial.php·consult.php·download.php 셋 다 finqai.php(홈)로
+   돌아가는 링크가 0개였다 — 카카오톡·문자로 이 페이지 링크만 따로 받은
+   손님은 브라우저 뒤로가기가 없으면 요금·FAQ·보안 설명을 다시 볼 길이
+   없었다. 세 페이지가 공유하는 이 CSS에 한 번만 추가한다(추가 전용). */
+.alpha-back-home {
+  display: inline-block;
+  font-size: .82rem;
+  color: #8888aa;
+  text-decoration: none;
+  margin-bottom: 14px;
+  border-bottom: 1px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+
+.alpha-back-home:hover {
+  color: #e94560;
+  border-bottom-color: #e94560;
+}
+
+.alpha-page-title h1 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+}
+
+.alpha-page-title .subtitle {
+  font-size: .92rem;
+  color: #a0a0c0;
+  line-height: 1.6;
+}
+
+.alpha-accent-line {
+  width: 48px;
+  height: 3px;
+  background: linear-gradient(90deg, #e94560, #f5a623);
+  border-radius: 2px;
+  margin: 14px auto;
+}
+
+/* ── 카드 ── */
+.alpha-card {
+  background: linear-gradient(135deg, #1a1a2e, #16213e);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+
+/* ── 폼 ── */
+.alpha-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: .85rem;
+  font-weight: 600;
+  color: #c0c0d8;
+  letter-spacing: .03em;
+  text-transform: none;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px;
+  padding: 13px 16px;
+  font-size: .95rem;
+  color: #e8e8f0;
+  font-family: inherit;
+  transition: border-color .2s, box-shadow .2s;
+  outline: none;
+  width: 100%;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #6a6a8a;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: rgba(233,69,96,.5);
+  box-shadow: 0 0 0 3px rgba(233,69,96,.12);
+}
+
+.form-group input.is-valid   { border-color: rgba(0,212,170,.5); }
+.form-group input.is-invalid { border-color: rgba(233,69,96,.6); }
+
+.form-group select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a0a0c0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.form-group select option {
+  background: #1a1a2e;
+  color: #e8e8f0;
+}
+
+.form-group textarea {
+  resize: vertical;
+  min-height: 120px;
+  line-height: 1.6;
+}
+
+.required { color: #e94560; }
+
+/* ── 버튼 ── */
+.alpha-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: all .2s;
+  font-family: inherit;
+  text-decoration: none;
+}
+
+.alpha-btn-primary {
+  background: linear-gradient(135deg, #e94560, #c73652);
+  color: #fff;
+  letter-spacing: .02em;
+}
+
+.alpha-btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(233,69,96,.4);
+}
+
+.alpha-btn-primary:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.alpha-btn-secondary {
+  background: rgba(255,255,255,.07);
+  color: #e8e8f0;
+  border: 1px solid rgba(255,255,255,.12);
+}
+
+.alpha-btn-secondary:hover {
+  background: rgba(255,255,255,.12);
+  transform: translateY(-1px);
+}
+
+.alpha-btn-green {
+  background: linear-gradient(135deg, #00d4aa, #00a688);
+  color: #fff;
+}
+
+.alpha-btn-green:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0,212,170,.3);
+}
+
+/* ── 알림 ── */
+.alpha-alert {
+  display: none;
+  padding: 14px 18px;
+  border-radius: 8px;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.alpha-alert.show { display: block; }
+
+.alpha-alert-success {
+  background: rgba(0,212,170,.1);
+  border: 1px solid rgba(0,212,170,.3);
+  color: #00d4aa;
+}
+
+.alpha-alert-error {
+  background: rgba(233,69,96,.1);
+  border: 1px solid rgba(233,69,96,.3);
+  color: #e94560;
+}
+
+/* 기다리는 중 — 오류도 성공도 아니다. 빨간 경고로 보이면 '실패했나' 로 읽힌다. */
+.alpha-alert-wait {
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.18);
+  color: #cfd6e4;
+}
+
+/* ── 다운로드 그리드 ── */
+.download-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.download-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all .25s;
+}
+
+.download-item:hover {
+  background: rgba(255,255,255,.08);
+  border-color: rgba(233,69,96,.3);
+  transform: translateY(-3px);
+}
+
+.download-item .icon   { font-size: 1.8rem; }
+.download-item .label  { font-size: .9rem; font-weight: 600; color: #e8e8f0; }
+.download-item .sub    { font-size: .75rem; color: #8888aa; }
+
+.qr-placeholder {
+  width: 120px;
+  height: 120px;
+  border: 2px dashed rgba(255,255,255,.15);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: .8rem;
+  color: #8888aa;
+}
+
+.qr-placeholder .qr-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+/* ── 반응형 ── */
+@media (max-width: 480px) {
+  .alpha-card { padding: 24px 20px; }
+  .alpha-page-title h1 { font-size: 1.5rem; }
+  .download-grid { grid-template-columns: 1fr; }
+}

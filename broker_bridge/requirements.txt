@@ -1,0 +1,5 @@
+flask==3.1.0
+websockets==14.1
+requests==2.32.3
+PyQt5==5.15.11  # Railway에선 미사용, Windows 로컬 전용
+pywin32==308    # Railway에선 미사용, Windows 로컬 전용

@@ -1,0 +1,175 @@
+{
+  "title": "Alpha System v9 — AI 통합 대시보드",
+  "description": "autoresearch + paper trading + workflows + anthropic + http",
+  "tags": ["alpha", "v9", "trading"],
+  "timezone": "Asia/Seoul",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "📈 Paper Equity (KOSPI)",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "alpha_paper_equity{asset_class=\"kospi\"}", "legendFormat": "KOSPI" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyKRW" } }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "📈 Paper P&L % (KOSPI)",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        { "expr": "alpha_paper_pnl_pct{asset_class=\"kospi\"}", "legendFormat": "P&L%" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": -1 },
+              { "color": "green", "value": 0 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "🏆 Champion Score (KOSPI)",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "alpha_autoresearch_champion_score{asset_class=\"kospi\"}", "legendFormat": "KOSPI" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "🏆 Champion Score (Crypto)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        { "expr": "alpha_autoresearch_champion_score{asset_class=\"crypto\"}", "legendFormat": "Crypto" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "📊 Paper Ticks Rate (per minute, by asset)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        {
+          "expr": "rate(alpha_paper_ticks_total[5m]) * 60",
+          "legendFormat": "{{asset_class}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "/min" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "💹 Paper Trades (cumulative)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        {
+          "expr": "sum(alpha_paper_trades_total) by (asset_class, side)",
+          "legendFormat": "{{asset_class}} / {{side}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "🔬 Autoresearch Cycles (rate, kept vs discarded)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "targets": [
+        {
+          "expr": "rate(alpha_autoresearch_cycles_total[10m]) * 600",
+          "legendFormat": "{{asset_class}} / {{result}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "/10m" } }
+    },
+    {
+      "id": 8,
+      "type": "heatmap",
+      "title": "⏱ Autoresearch Cycle Duration (heatmap)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "targets": [
+        {
+          "expr": "sum(rate(alpha_autoresearch_cycle_duration_seconds_bucket[5m])) by (le)",
+          "format": "heatmap",
+          "legendFormat": "{{le}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "🤖 Anthropic Requests (rate, by model + result)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+      "targets": [
+        {
+          "expr": "rate(alpha_anthropic_requests_total[10m]) * 600",
+          "legendFormat": "{{model}} / {{result}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "/10m" } }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "💰 Anthropic Tokens (cumulative input + output)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+      "targets": [
+        {
+          "expr": "sum(alpha_anthropic_tokens_total) by (model, direction)",
+          "legendFormat": "{{model}} / {{direction}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "⚡ Workflow Runs (last 24h)",
+      "gridPos": { "h": 4, "w": 12, "x": 0, "y": 28 },
+      "targets": [
+        {
+          "expr": "sum(increase(alpha_workflow_runs_total[24h])) by (workflow, result)",
+          "legendFormat": "{{workflow}} / {{result}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "📨 HTTP Requests Rate (by status_code)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 },
+      "targets": [
+        {
+          "expr": "sum(rate(alpha_http_requests_total[5m])) by (status_code)",
+          "legendFormat": "{{status_code}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "🕓 HTTP p95 latency (seconds)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 36 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(alpha_http_request_duration_seconds_bucket[5m])) by (le, path))",
+          "legendFormat": "p95 {{path}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    }
+  ]
+}

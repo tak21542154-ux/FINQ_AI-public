@@ -1,0 +1,71 @@
+name: Alpha Mobile CI
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "alpha-mobile/**"
+      - ".github/workflows/mobile-ci.yml"
+  pull_request:
+    branches: ["main", "develop"]
+    paths:
+      - "alpha-mobile/**"
+
+defaults:
+  run:
+    working-directory: alpha-mobile
+
+jobs:
+  typecheck:
+    name: 🔍 TypeScript 검증
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: alpha-mobile/package-lock.json
+
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript check
+        run: ./node_modules/.bin/tsc --noEmit
+
+  expo-doctor:
+    name: 🩺 Expo Doctor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: alpha-mobile/package-lock.json
+
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Run expo-doctor
+        run: npx expo-doctor || true
+
+  # EAS Build 는 한도 절약을 위해 수동 트리거만
+  eas-preview-manual:
+    name: 📱 EAS Build (preview, manual)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install EAS CLI
+        run: npm install -g eas-cli
+
+      - name: EAS Build
+        run: eas build --platform android --profile preview --non-interactive --no-wait
+        working-directory: alpha-mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

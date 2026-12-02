@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>α 알파시스템 관리자</title>  <script type="module" crossorigin src="/admin/assets/index-DNVk5kv7.js"></script>
+  <link rel="stylesheet" crossorigin href="/admin/assets/index-6bI345tg.css">
+</head>
+<body class="bg-alpha-bg text-white"><div id="root"></div>
+<script>
+/* 조기 에러 캐처: 모듈 로드/실행 단계 예외(React ErrorBoundary가 못 잡는 구간)로 인한
+   흰 화면을 방지. #root 가 비어 있을 때만 원인을 화면에 표시한다. */
+(function () {
+  function show(msg) {
+    var r = document.getElementById('root');
+    if (!r || r.childNodes.length) return; /* 앱이 이미 렌더됐으면 무시 */
+    r.innerHTML =
+      '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1420;color:#e7ebf0;font-family:Pretendard,\'Malgun Gothic\',sans-serif;padding:24px">'
+      + '<div style="max-width:560px;width:100%;background:#161d2b;border:1px solid #26303f;border-radius:16px;padding:26px">'
+      + '<div style="font-size:34px;font-style:italic;font-weight:800;color:#FF231F;line-height:1">&#945;</div>'
+      + '<h1 style="font-size:19px;font-weight:800;margin-top:12px">화면을 불러오지 못했습니다</h1>'
+      + '<p style="color:#aab4c2;font-size:14px;margin-top:8px">스크립트 로딩 중 오류가 발생했습니다. 새로고침(F5) 후에도 계속되면 아래 내용을 알려주세요.</p>'
+      + '<pre style="margin-top:16px;background:#0f1420;border:1px solid #26303f;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#ff9aa6;white-space:pre-wrap;word-break:break-word;max-height:200px;overflow:auto"></pre>'
+      + '</div></div>';
+    try { r.querySelector('pre').textContent = String(msg); } catch (e) {}
+  }
+  window.addEventListener('error', function (e) { show((e && e.message) || 'Script error'); });
+  window.addEventListener('unhandledrejection', function (e) { show((e && e.reason && (e.reason.message || e.reason)) || 'Unhandled rejection'); });
+  /* 최종 안전망: 로드 후 3초까지 #root 가 비어 있으면 안내 */
+  window.addEventListener('load', function () { setTimeout(function () { show('앱이 초기화되지 않았습니다. (스크립트 로드 실패 가능)'); }, 3000); });
+})();
+</script></body>
+</html>

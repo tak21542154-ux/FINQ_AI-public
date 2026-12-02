@@ -1,0 +1,32 @@
+name: Build Alpha Bridge EXE
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'broker_bridge/bridge_server.py'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          pip install pyinstaller pywin32 httpx
+      
+      - name: Build EXE
+        working-directory: broker_bridge
+        run: |
+          pyinstaller --onefile --name AlphaSystemBridge --console --hidden-import win32com --hidden-import win32com.client --hidden-import pythoncom bridge_server.py
+      
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlphaSystemBridge-exe
+          path: broker_bridge/dist/AlphaSystemBridge.exe

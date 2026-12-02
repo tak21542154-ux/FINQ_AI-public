@@ -1,0 +1,73 @@
+# Render 무료티어 슬립 방지 keep-alive — D29 (2026-07-08)
+#
+# 목적: Render free 플랜은 ~15분 무트래픽 시 슬립 → 콜드스타트 약 87초.
+#       10분마다 /health 를 GET 해 슬립을 방지한다.
+#
+# ⚠ 주의:
+#  - ★★실제로 이것 때문에 한 번도 실행되지 않았다 (2026-08-17 확인)★★
+#    GitHub Actions 의 schedule(cron)은 저장소의 ★기본 브랜치★에 있는 워크플로우
+#    파일만 실행한다. 이 저장소의 기본 브랜치는 `master` 인데, 이 파일은
+#    `FINQ_AI` 에만 있다 → **cron 이 돌지 않는다.**
+#    그래서 운영 백엔드가 15분마다 잠들었고, 첫 요청이 최대 120초 무응답이었다.
+#    → **master 에 이 파일을 반영해야 비로소 동작한다.** (수동 실행은 어느
+#      브랜치에서든 workflow_dispatch 로 가능하다.)
+#  - 저장소가 60일간 활동이 없으면 GitHub 이 scheduled workflow 를 자동
+#    비활성화한다(메일 알림 옴 → Actions 탭에서 Enable 1회).
+#  - cron 은 UTC 기준이며 GitHub 부하에 따라 수 분 지연될 수 있다(슬립 방지
+#    목적에는 무방).
+#  - 실패를 숨기지 않는다: 헬스체크 실패 시 job 이 실패로 남아 Actions 탭에서
+#    빨간불로 보인다(무료티어 슬립/장애 조기 감지 겸용).
+
+name: render-keepalive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # 10분마다 (UTC)
+  workflow_dispatch: {}       # 수동 실행(테스트)용
+
+permissions: {}               # 토큰 권한 불필요 — 전부 차단
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET /health
+        run: |
+          set -o pipefail
+          # ★/api/health 가 아니라 /health 를 쓴다 (2026-08-17)★
+          #   /api/health 는 {"status","timestamp"} 만 준다 — **DB 상태가 없다.**
+          #   루트 /health 는 db 연결 상태와 degraded 사유까지 담으므로,
+          #   슬립 방지 겸 **실제 헬스 모니터** 역할을 한다.
+          URL="https://alpha-system-backend.onrender.com/health"
+          echo "keep-alive ping: $URL"
+          # 1차 시도: 60초 제한. 슬립에서 깨어나는 중(콜드스타트 ~87초)이면
+          # 타임아웃될 수 있으므로 30초 대기 후 2차(90초 제한) 재시도.
+          # 둘 다 실패하면 job 실패로 남긴다(실패 은폐 금지).
+          if curl -fsS -m 60 "$URL" -o /tmp/health.txt; then
+            echo ""
+            echo "OK (warm)"
+          else
+            echo "1차 실패 — 콜드스타트 가능성, 30초 후 재시도"
+            sleep 30
+            curl -fsS -m 90 "$URL" -o /tmp/health.txt
+            echo ""
+            echo "OK (2차 성공 — 콜드스타트에서 기상)"
+          fi
+
+          BODY="$(head -c 400 /tmp/health.txt 2>/dev/null || echo '')"
+          echo "body=$BODY"
+          {
+            echo "### Render keepalive"
+            echo ""
+            echo "- URL: \`$URL\`"
+            echo "- 응답: \`$(echo "$BODY" | head -c 300)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # 2026-08-17 추가: HTTP 200 이어도 **서비스가 degraded 일 수 있다.**
+          #   (기동 내구성 개선 이후 DB 가 죽어도 앱은 뜨고 /health 가 사유를 알려준다.)
+          #   200 만 보고 "정상"으로 넘기면 그 사유를 아무도 못 본다.
+          if echo "$BODY" | grep -q '"status": *"degraded"'; then
+            echo "::error::백엔드가 degraded 상태다 — /health 의 reason 확인 필요."
+            exit 1
+          fi

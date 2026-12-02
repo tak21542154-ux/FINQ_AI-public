@@ -1,0 +1,90 @@
+[
+  {
+    "id": "1",
+    "channel": "navertalk",
+    "userId": "J206gRg66qcFFkz92LrQVw",
+    "userName": "톡톡_J206gR",
+    "content": "안녕",
+    "timestamp": "15:11",
+    "isFromCustomer": true,
+    "read": false,
+    "createdAt": "2026-03-24T15:11:14.814665"
+  },
+  {
+    "id": "2",
+    "channel": "navertalk",
+    "userId": "J206gRg66qcFFkz92LrQVw",
+    "userName": "톡톡_J206gR",
+    "content": "안녕",
+    "timestamp": "15:17",
+    "isFromCustomer": true,
+    "read": false,
+    "createdAt": "2026-03-24T15:17:01.926820"
+  },
+  {
+    "id": "3",
+    "channel": "navertalk",
+    "userId": "J206gRg66qcFFkz92LrQVw",
+    "userName": "톡톡_J206gR",
+    "content": "하이",
+    "timestamp": "15:18",
+    "isFromCustomer": true,
+    "read": false,
+    "createdAt": "2026-03-24T15:18:47.299558"
+  },
+  {
+    "id": "4",
+    "channel": "navertalk",
+    "userId": "J206gRg66qcFFkz92LrQVw",
+    "userName": "톡톡_J206gR",
+    "content": "하이",
+    "timestamp": "15:25",
+    "isFromCustomer": true,
+    "read": false,
+    "createdAt": "2026-03-24T15:25:49.840751"
+  },
+  {
+    "id": "5",
+    "channel": "navertalk",
+    "userId": "2cj7yJiZY8InyXMX3tyxeQ",
+    "userName": "톡톡_2cj7yJ",
+    "content": "고맙습니다",
+    "timestamp": "15:34",
+    "isFromCustomer": true,
+    "read": false,
+    "createdAt": "2026-03-24T15:34:40.063981"
+  },
+  {
+    "id": "6",
+    "channel": "navertalk",
+    "userId": "2cj7yJiZY8InyXMX3tyxeQ",
+    "userName": "톡톡_2cj7yJ",
+    "content": "무슨답변이신지요?",
+    "timestamp": "15:35",
+    "isFromCustomer": true,
+    "read": false,
+    "createdAt": "2026-03-24T15:35:28.602424"
+  },
+  {
+    "id": "7",
+    "channel": "navertalk",
+    "userId": "2cj7yJiZY8InyXMX3tyxeQ",
+    "userName": "톡톡_2cj7yJ",
+    "content": "오늘 휴무여요",
+    "timestamp": "15:35",
+    "isFromCustomer": true,
+    "read": false,
+    "createdAt": "2026-03-24T15:35:52.301039"
+  },
+  {
+    "id": "8",
+    "channel": "navertalk",
+    "userId": "2cj7yJiZY8InyXMX3tyxeQ",
+    "userName": "톡톡_2cj7yJ",
+    "content": "수고많으셨어요",
+    "timestamp": "19:16",
+    "isFromCustomer": true,
+    "read": false,
+    "createdAt": "2026-03-24T19:16:38.557947"
+  }
+]

@@ -1,0 +1,10 @@
+# 핀큐AI(한국ai투자센터) — 검색엔진 크롤링 규칙
+# 기존 정책(전체 허용) 유지 + 사이트맵 위치 안내 + 관리자 경로만 제외.
+
+User-agent: *
+Allow: /
+
+# 관리자 페이지는 색인 대상이 아니다.
+Disallow: /adm/
+
+Sitemap: https://xn--ai-ro2im86dohhp4oltbovl.com/sitemap.xml

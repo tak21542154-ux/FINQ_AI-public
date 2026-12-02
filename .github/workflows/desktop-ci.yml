@@ -1,0 +1,74 @@
+name: Alpha Desktop CI
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "alpha-desktop/**"
+      - ".github/workflows/desktop-ci.yml"
+  pull_request:
+    branches: ["main", "develop"]
+    paths:
+      - "alpha-desktop/**"
+
+defaults:
+  run:
+    working-directory: alpha-desktop
+
+jobs:
+  build:
+    name: 🖥 빌드 + 타입체크
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: alpha-desktop/package-lock.json
+
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript check (관용)
+        run: ./node_modules/.bin/tsc --noEmit -p tsconfig.json || echo "TS warnings ignored"
+
+      - name: Vite build
+        run: ./node_modules/.bin/vite build
+
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-desktop-dist
+          path: alpha-desktop/dist
+          retention-days: 7
+
+  # Windows Setup.exe + zip 빌드 (수동 트리거)
+  windows-package:
+    name: 📦 Windows Setup.exe + zip (manual)
+    runs-on: windows-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Build vite + electron-builder
+        run: |
+          ./node_modules/.bin/vite build
+          ./node_modules/.bin/electron-builder --win nsis zip --x64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload Setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-desktop-win
+          path: |
+            alpha-desktop/release/*.exe
+            alpha-desktop/release/*.zip
+          retention-days: 14

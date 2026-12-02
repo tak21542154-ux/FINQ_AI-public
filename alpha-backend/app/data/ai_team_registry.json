@@ -1,0 +1,426 @@
+{
+  "version": "1.2.0",
+  "updatedAt": "2026-10-18",
+  "_meta": {
+    "role": "Single Source of Truth (SSOT) — 지큐그룹 AI팀 정본 레지스트리",
+    "honesty": "§178 — 실재 확인된 에이전트/자동화만 active. 문서상 계획은 planned, 컴플라이언스/실행 차단은 blocked.",
+    "runtimes": {
+      "claude-code": "이 PC(Windows)에서 .claude/agents 로 실행되는 서브에이전트",
+      "hermes": "kai4989 리눅스 OpenClaw 스케줄 에이전트(크론)",
+      "both": "두 런타임에 걸쳐 있음 — 실행 경계 주의"
+    },
+    "notes": "AI_COMPANY.md/50인_어벤져스_조직도.md 의 55인 조직도는 대부분 문서상 페르소나다. 실제 실행 가능한 것은 .claude/agents 의 파일뿐 — 조직도를 이 레지스트리로 대체(SSOT)하되 가동/미구현을 구분한다."
+  },
+  "teams": {
+    "orchestrator": [
+      "nick-fury-orchestrator"
+    ],
+    "dev": [
+      "captain-strategy",
+      "vision-backend",
+      "shuri-frontend",
+      "strange-qa",
+      "wanda-marketing",
+      "spiderman-landingpage",
+      "msmarvel-ui-designer",
+      "deadpool-community"
+    ],
+    "ops": [
+      "pepper-ops",
+      "starlord-dropship",
+      "falcon-hr-scout"
+    ],
+    "shared": [
+      "labelgroup-compliance",
+      "hawkeye-data",
+      "coulson-compliance",
+      "labelgroup-grants",
+      "labelgroup-scout",
+      "captain-marvel-research",
+      "hawkeye-diagnostics",
+      "shehulk-security-auditor",
+      "friday-career"
+    ],
+    "olympos": [
+      "heimdall-botops"
+    ]
+  },
+  "agents": [
+    {
+      "id": "nick-fury-orchestrator",
+      "character": "닉 퓨리 (Nick Fury) — 디렉터. 팀을 소집·조율하는 사령탑. (AI_COMPANY.md는 JARVIS를 'CEO대행/오케스트레이터'로 지정했으나, 대외 소집·보고 창구 페르소나로 닉 퓨리를 정본화 — JARVIS는 시스템계층 별칭으로 병기)",
+      "team": "orchestrator",
+      "unit": "시스템계층 (오케스트레이션)",
+      "role": "Claude Code 마블 개발팀과 Hermes 크론을 하나의 레지스트리로 묶어 전체 현황을 한 장으로 보여주고 역할·명명·보고를 표준화하는 팀장/사령탑",
+      "runtime": "both",
+      "triggers": [
+        "팀 현황",
+        "레지스트리 갱신",
+        "에이전트 소집",
+        "deploy-team",
+        "보고 표준화",
+        "명명 조율"
+      ],
+      "status": "active",
+      "notes": "파일 D:/dev/openclaw-workspace/.claude/agents/nick-fury-orchestrator.md 신규 생성. AI_TEAM/·mission-control/·clawflows/ 디렉터리는 비어 있어 오케스트레이션 구현체는 아직 없음 — 레지스트리(JSON) 자체가 첫 SSOT. Hermes 크론은 kai4989 에만 있어 이 PC에서 직접 수정 불가(HERMES_CRON_FIX.md 로 문서 제공)."
+    },
+    {
+      "id": "captain-strategy",
+      "character": "캡틴 아메리카 (Captain America) — CSO",
+      "team": "dev",
+      "unit": "핀큐AI (알파시스템)",
+      "role": "사업 전략, PRD, 로드맵, 시장/경쟁사 분석",
+      "runtime": "claude-code",
+      "triggers": [
+        "전략",
+        "PRD",
+        "로드맵",
+        "시장분석",
+        "경쟁사분석"
+      ],
+      "status": "active",
+      "notes": "기존 마블 개발팀. 폐기 금지. D:/dev/openclaw-workspace/.claude/agents/captain-strategy.md"
+    },
+    {
+      "id": "vision-backend",
+      "character": "비전 (Vision) — 메인 백엔드",
+      "team": "dev",
+      "unit": "핀큐AI (알파시스템)",
+      "role": "FINQ_AI 백엔드 (FastAPI, 증권사 어댑터, 주문/백테스트 엔진)",
+      "runtime": "claude-code",
+      "triggers": [
+        "백엔드",
+        "FastAPI",
+        "API 어댑터",
+        "코어 엔진"
+      ],
+      "status": "active",
+      "notes": "기존 마블 개발팀. 폐기 금지. D:/dev/openclaw-workspace/.claude/agents/vision-backend.md"
+    },
+    {
+      "id": "shuri-frontend",
+      "character": "쉬리 (Shuri) — 프론트엔드 리드",
+      "team": "dev",
+      "unit": "핀큐AI (알파시스템)",
+      "role": "FINQ_AI 프론트(Next.js, React Native, 대시보드, 어드민 UI)",
+      "runtime": "claude-code",
+      "triggers": [
+        "프론트",
+        "Next.js",
+        "React Native",
+        "대시보드",
+        "어드민 UI"
+      ],
+      "status": "active",
+      "notes": "기존 마블 개발팀. 폐기 금지. D:/dev/openclaw-workspace/.claude/agents/shuri-frontend.md"
+    },
+    {
+      "id": "strange-qa",
+      "character": "닥터 스트레인지 (Doctor Strange) — QA 리드",
+      "team": "dev",
+      "unit": "핀큐AI (알파시스템)",
+      "role": "pytest QA, 버그 헌팅, 코드 리뷰, 품질 보증",
+      "runtime": "claude-code",
+      "triggers": [
+        "테스트",
+        "QA",
+        "pytest",
+        "코드리뷰",
+        "버그"
+      ],
+      "status": "active",
+      "notes": "기존 마블 개발팀. 폐기 금지. D:/dev/openclaw-workspace/.claude/agents/strange-qa.md"
+    },
+    {
+      "id": "wanda-marketing",
+      "character": "완다 (Wanda) — CMO",
+      "team": "dev",
+      "unit": "핀큐AI (알파시스템)",
+      "role": "숏폼 대본, 블로그 SEO, 카드뉴스, SNS 콘텐츠",
+      "runtime": "claude-code",
+      "triggers": [
+        "마케팅",
+        "콘텐츠",
+        "숏폼",
+        "블로그",
+        "SNS"
+      ],
+      "status": "active",
+      "notes": "기존 마블 개발팀. 폐기 금지. 대외 문구는 labelgroup-compliance 게이트 통과 필수(자동매매→시스템트레이딩). D:/dev/openclaw-workspace/.claude/agents/wanda-marketing.md"
+    },
+    {
+      "id": "pepper-ops",
+      "character": "페퍼 포츠 (Pepper Potts) — COO. 개발팀(캡틴/비전/쉬리/스트레인지/완다)과 겹치지 않는 운영 총괄",
+      "team": "ops",
+      "unit": "핀큐AI (알파시스템)",
+      "role": "핀큐AI 사업 운영(회원·CRM·결제·CS·알림) 오퍼레이터 — '돌아가는 사업'을 지키는 역할",
+      "runtime": "both",
+      "triggers": [
+        "운영",
+        "회원",
+        "결제",
+        "CRM",
+        "리드",
+        "발송",
+        "CS",
+        "리포트 배포"
+      ],
+      "status": "active",
+      "notes": "파일 신규 생성 D:/dev/openclaw-workspace/.claude/agents/pepper-ops.md. 감독 대상 자동화: payment-bot/, crm_automation.py, sender-bot/, kakao_sender_pc.py, popbill_sms.py, ai_stock_reporter.py, ai_coin_reporter.py, _claude_bot_listener/. 실행 이원화: payment-bot·_claude_bot_listener 는 리눅스(kai4989), kakao_sender_pc.py 는 회장님 Windows PC. [보안 확인필요] crm_automation.py 텔레그램 토큰/chat_id, popbill_sms.py SECRET_KEY, payment-bot 카페24 MySQL 접속정보가 소스에 하드코딩 → 환경변수 이전 필요. 에이전트가 직접 수정·회전하지 말고 회장님께 안내만. 운영 '현재 가동 여부'는 이 PC에서 확인 불가(확인필요)."
+    },
+    {
+      "id": "starlord-dropship",
+      "character": "스타로드 (피터 퀼, 가디언즈 오브 갤럭시) — 싸게 확보해 되파는 스캐빈저 트레이더 콘셉트가 드랍쉬핑과 부합. 개발팀·멜리나·얼트론과 미중복",
+      "team": "ops",
+      "unit": "발리 드랍쉬핑 (alpha_auto_poster) / 2S2 쇼핑몰",
+      "role": "슈퍼발리 소싱→오픈마켓 오토등록→SNS/블로그 홍보까지 드랍쉬핑 전 파이프라인 운영",
+      "runtime": "both",
+      "triggers": [
+        "드랍쉬핑",
+        "크롤링",
+        "플레이오토",
+        "플토",
+        "쿠팡 등록",
+        "신상품 감지",
+        "매출 리포트"
+      ],
+      "status": "active",
+      "notes": "파일 신규 생성 D:/dev/openclaw-workspace/.claude/agents/starlord-dropship.md. [통합] 2S2 쇼핑몰(기획: 2s2_shop/ESE_SHOP_AUTOMATION.md)과 발리 드랍쉬핑(실행: alpha_auto_poster/)은 사실상 같은 사업 — 2S2 unit 에서 제안된 rocket-shop-ops 는 본 에이전트로 통합(단일 운영자). 자동화: crawlers/bali_detail_v4.py, bali_new_checker.py, scripts/json_to_plto_excel.py, plto_register.mjs, coupang_register.py, n8n_naver_blog_workflow.json. [보안-반드시조치] config/plto_config.json(플토 email/password/api_key 평문), config/coupang_config.json(vendor_id/access_key/secret_key 평문), data/plto_cookies.json → .gitignore/암호화/환경변수 분리 시급. 레지스트리에 실값 복사 금지. [확인필요] cron 실제 위치(이 PC는 Windows·cron 없음 → Hermes/kai4989 여부), README '완료' 표기 json_to_plto_excel.py·n8n JSON 실재 여부, 플랫폼 API 직접연동은 README상 TODO."
+    },
+    {
+      "id": "falcon-hr-scout",
+      "character": "팔콘 (샘 윌슨) — 정찰·추적 특화. HR 조직도(마리아 힐/에코/오코예/샹치/아야/나타샤/모니카 램보)·개발팀·호크아이와 미중복",
+      "team": "ops",
+      "unit": "선한HR (sunhan_hr)",
+      "role": "선한HR 헤드헌팅 인재 서칭 및 후보 리스트업 오퍼레이터",
+      "runtime": "claude-code",
+      "triggers": [
+        "헤드헌팅",
+        "인재 서칭",
+        "사람인",
+        "후보 롱리스트",
+        "포지션 전략"
+      ],
+      "status": "blocked",
+      "notes": "[컴플라이언스 블로커] 유일 실파일 sunhan_hr/헤드헌팅/제이시스메디컬_서칭전략.md 가 외모·성별 기반 차별 소싱 전략('스튜어디스급 외모', 이력서 사진 필터, 인스타 비주얼 선별 등)을 담음 → 채용절차공정화법·남녀고용평등법 저촉 소지. 이 전략을 프롬프트에 그대로 편입 금지. 직무역량 기준으로 컴플라이언스 재작성(labelgroup-compliance 감수) 선행 후에야 active 전환 — 회장님 확인 필요. 그래서 이번에 에이전트 파일 미생성. [명명] 문서 작성 크레딧이 '호크아이'이나 호크아이[사이퍼]는 데이터분석 소속 → 소속 정리 필요. [호칭] 문서 '유경탁 이사' → 규칙상 '회장님'. [실체] 선한HR/선한이웃HR/선한기업HR 명칭 혼재 → 정식 사업부명 확정 필요."
+    },
+    {
+      "id": "labelgroup-compliance",
+      "character": "에이전트 콜슨 (Agent Coulson) — 원칙·프로토콜의 수호자. 규정 위반을 조용히·확실히 차단",
+      "team": "shared",
+      "unit": "전사 공통 (컴플라이언스)",
+      "role": "지큐그룹 대내외 산출물의 컴플라이언스 게이트 — 용어·표현 규정, 채용 공정성, 크리덴셜 위생 검수",
+      "runtime": "both",
+      "triggers": [
+        "컴플라이언스",
+        "용어 검수",
+        "규정",
+        "대외문구 승인",
+        "리스크 검토"
+      ],
+      "status": "active",
+      "notes": "파일 신규 생성 D:/dev/openclaw-workspace/.claude/agents/labelgroup-compliance.md. 기존 라벨그룹 컴플라이언스 정본(AGENT_CONTEXT_라벨그룹) 과 정합. 핀큐AI: '자동매매' 금지→'시스템트레이딩', 일임/자문/수익보장 표현 차단. 선한HR: 외모·성별 차별 소싱 차단. 보안: 하드코딩 크리덴셜 발견 시 회장님 안내(직접 회전·수정 금지)."
+    },
+    {
+      "id": "hawkeye-data",
+      "character": "호크아이 (Hawkeye) — 정밀 조준. 데이터 분석/집계 (조직도상 호크아이[사이퍼]=데이터분석과 정합)",
+      "team": "shared",
+      "unit": "전사 공통 (데이터)",
+      "role": "사업부 공통 데이터 집계·리포트 표준화 — CRM/결제/매출/크롤링 수집치를 정직 집계(가짜 수치 금지)",
+      "runtime": "both",
+      "triggers": [
+        "데이터 집계",
+        "매출 리포트",
+        "지표",
+        "대시보드 데이터",
+        "수집 건수"
+      ],
+      "status": "planned",
+      "notes": "제안 단계 — 아직 .claude/agents 파일 없음(미구현). §178: crawlers.json enabled 상태·실제 수집 건수를 있는 그대로 보고, 가동/미가동 구분 강제. 명명 정합: 조직도상 호크아이[사이퍼]가 데이터분석 소속이라 재사용."
+    },
+    {
+      "id": "coulson-compliance",
+      "character": "에이전트 콜슨 (Agent Coulson) — 전사 컴플라이언스 게이트. labelgroup-compliance와는 별개 에이전트(둘 다 콜슨 캐릭터, 담당 범위 다름)",
+      "team": "shared",
+      "unit": "전사 공통 (컴플라이언스)",
+      "role": "지큐그룹 전사 대외 산출물의 컴플라이언스 승인/리스크 검토 — 용어·표현 규정, 채용 공정성, 크리덴셜 위생 검수",
+      "runtime": "claude-code",
+      "triggers": [
+        "컴플라이언스",
+        "대외 산출물 승인",
+        "리스크 검토"
+      ],
+      "status": "active",
+      "notes": "2026-09-06 볼트 실측에서 발견 — 전역(C:/Users/user/.claude/agents)에는 존재했으나 이 레지스트리와 D:/dev/openclaw-workspace/.claude/agents 양쪽 다 누락돼 있었음. 2026-09-25 추가. labelgroup-compliance(라벨그룹 전용 PII·금지표현 점검)와 역할이 겹치지 않도록 구분 사용."
+    },
+    {
+      "id": "labelgroup-grants",
+      "character": "라벨그룹 정부지원·자금 조사 에이전트",
+      "team": "shared",
+      "unit": "라벨그룹(㈜라벨인베스트먼트) 전용",
+      "role": "국세 체납·1인·업력 8년 제약에서 신청 가능한 정부지원사업·바우처·지자체 지원·채무조정을 찾고 마감·자격·완납증명 요구 여부를 추적. 체납으로 막히는 사업은 걸러냄",
+      "runtime": "claude-code",
+      "triggers": [
+        "정부지원 조사",
+        "바우처 찾아줘",
+        "지원금 마감 확인"
+      ],
+      "status": "active",
+      "notes": "2026-06-28 구축, 2026-09-06 볼트 실측에서 레지스트리 누락 발견, 2026-09-25 추가. 매 실행 전 AGENT_CONTEXT_라벨그룹(04·09) 필독. 주간 자동 실행 LabelGroup_Scout_Weekly와 별개(온디맨드 위주)."
+    },
+    {
+      "id": "labelgroup-scout",
+      "character": "라벨그룹 사업기회·전환 탐색 에이전트",
+      "team": "shared",
+      "unit": "라벨그룹(㈜라벨인베스트먼트) 전용",
+      "role": "AI/핀테크 신사업·시장·경쟁·전환 아이디어를 조사해 회사 존속·전환에 쓸 실행안으로 정리",
+      "runtime": "claude-code",
+      "triggers": [
+        "사업기회 조사",
+        "전환 아이디어",
+        "신사업 스카우트",
+        "이번 주 조사"
+      ],
+      "status": "active",
+      "notes": "2026-06-28 구축, 2026-09-06 볼트 실측에서 레지스트리 누락 발견, 2026-09-25 추가. Windows 작업 스케줄러 LabelGroup_Scout_Weekly(매주 월 09:00, PC 켜짐+claude 로그인 필요)로 주간 자동 실행되는 유일한 에이전트."
+    },
+    {
+      "id": "captain-marvel-research",
+      "character": "캡틴 마블 — 정보 수집·리서치. 2026-10-17 black-widow-research 에서 개명(문서상 블랙 위도우 페르소나와 기능 겹침 해소)",
+      "team": "shared",
+      "unit": "전사 공통 (리서치)",
+      "role": "제품/요금제/모델 비교, 공식 문서 교차검증, 시장·경쟁 조사. 출처 없는 수치는 쓰지 않음",
+      "runtime": "claude-code",
+      "triggers": ["리서치", "비교", "요금제", "시장조사", "경쟁사"],
+      "status": "active",
+      "notes": "2026-10-13 신설, 2026-10-17 개명. 레지스트리 09-25 동기화 이후 생성돼 이번에 처음 반영. 결제·가입·설정변경 직접 안 함. 파일 C:/Users/user/.claude/agents/captain-marvel-research.md"
+    },
+    {
+      "id": "hawkeye-diagnostics",
+      "character": "호크아이 — 시스템·장애 진단(SRE). hawkeye-data(데이터분석, planned)와 이름만 같고 역할 다름 — 토니 확인 기준상 개명 불필요·유지",
+      "team": "shared",
+      "unit": "전사 공통 (SRE)",
+      "role": "Windows 부팅/자동복구/강제종료, 이벤트 로그 포렌식, 데몬·서비스 오류 원인 추적. 읽기 전용이 기본",
+      "runtime": "claude-code",
+      "triggers": ["부팅", "강제종료", "자동복구", "이벤트로그", "크래시", "데몬 오류"],
+      "status": "active",
+      "notes": "2026-10-13 신설, 레지스트리 09-25 동기화 이후 생성돼 이번에 처음 반영. 변경은 토니 승인 후에만. 파일 C:/Users/user/.claude/agents/hawkeye-diagnostics.md"
+    },
+    {
+      "id": "heimdall-botops",
+      "character": "헤임달 — 텔레그램 봇 운영·감시(BotOps)",
+      "team": "olympos",
+      "unit": "올림포스 (탁송봇)",
+      "role": "올림포스 탁송봇(셔틀 콜봇: GAS+스프레드시트+텔레그램 웹훅)의 배포·진단·장애대응·웹훅 점검",
+      "runtime": "claude-code",
+      "triggers": ["탁송봇", "봇 무응답", "웹훅", "오배차", "시트 연동"],
+      "status": "active",
+      "notes": "2026-10-13 신설, 레지스트리 09-25 동기화 이후 생성돼 이번에 처음 반영. 코드 수정은 node test_local.js 88/0 통과 후에만. 실운영 단톡방에 테스트 메시지 발송 금지. 파일 C:/Users/user/.claude/agents/heimdall-botops.md"
+    },
+    {
+      "id": "spiderman-landingpage",
+      "character": "스파이더맨 (피터 파커) — 공개 홈페이지/랜딩페이지. 조직도상 '피터 파커'(네트워크 인프라)와 동일 인물명이나 기능 완전히 다름 — 토니 확인 기준상 개명 불필요·유지",
+      "team": "dev",
+      "unit": "핀큐AI (알파시스템) — 공개 웹사이트",
+      "role": "카페24 그누보드5 공개 랜딩페이지(finqai.php) SEO·접근성·전환퍼널. 쉬리(Next.js 앱 프론트)와 구분",
+      "runtime": "claude-code",
+      "triggers": ["랜딩페이지", "홈페이지", "finqai.php", "SEO", "카페24"],
+      "status": "active",
+      "notes": "2026-10-13 신설, 레지스트리 09-25 동기화 이후 생성돼 이번에 처음 반영. auto/ 브랜치 작업, git push·카페24 라이브 배포 절대 금지. 파일 C:/Users/user/.claude/agents/spiderman-landingpage.md"
+    },
+    {
+      "id": "msmarvel-ui-designer",
+      "character": "미즈 마블 — UI 디자이너. agency-agents(msitarzewski) UI Designer 역할을 마블 테마로 편입",
+      "team": "dev",
+      "unit": "핀큐AI (알파시스템)",
+      "role": "디자인 토큰(색/타이포/스페이싱), 컴포넌트 라이브러리, 접근성(WCAG AA), 다크모드 설계. 쉬리에게 구현 핸드오프",
+      "runtime": "claude-code",
+      "triggers": ["디자인 시스템", "UI", "컴포넌트 라이브러리", "접근성", "다크모드"],
+      "status": "active",
+      "notes": "2026-10-17 신설 — 토니 요청으로 agency-agents 7종 중 역할 중복 없는 3종만 선별 편입. 파일 C:/Users/user/.claude/agents/msmarvel-ui-designer.md"
+    },
+    {
+      "id": "shehulk-security-auditor",
+      "character": "쉬헐크 — AI 생성 코드 보안 감사. agency-agents AI-Generated Code Security Auditor 역할을 마블 테마로 편입",
+      "team": "shared",
+      "unit": "전사 공통 (보안)",
+      "role": "하드코딩 크리덴셜, 클라이언트 노출 키, DB 접근제어(RLS) 허점, 프롬프트 인젝션 경로를 CWE 기준 점검. 읽기 전용이 기본",
+      "runtime": "claude-code",
+      "triggers": ["보안 감사", "코드 리뷰", "크리덴셜 점검", "RLS", "프롬프트 인젝션"],
+      "status": "active",
+      "notes": "2026-10-17 신설 — 토니 요청으로 agency-agents 7종 중 역할 중복 없는 3종만 선별 편입. 발견된 크리덴셜은 담당 요원(스타로드/페퍼/비전)에게 플래그만, 직접 회전 금지. 파일 C:/Users/user/.claude/agents/shehulk-security-auditor.md"
+    },
+    {
+      "id": "deadpool-community",
+      "character": "데드풀 — 커뮤니티/레딧 빌더. agency-agents Reddit Community Builder 역할을 마블 테마로 편입",
+      "team": "dev",
+      "unit": "핀큐AI (알파시스템)",
+      "role": "서브레딧 리서치, 90/10 가치우선 콘텐츠, 커뮤니티 신뢰 구축, AMA 기획",
+      "runtime": "claude-code",
+      "triggers": ["커뮤니티", "레딧", "AMA", "서브레딧"],
+      "status": "active",
+      "notes": "2026-10-17 신설 — 토니 요청으로 agency-agents 7종 중 역할 중복 없는 3종만 선별 편입. 실제 포스팅/댓글은 토니 승인 후, 대외 콘텐츠는 콜슨 게이트 필수. 파일 C:/Users/user/.claude/agents/deadpool-community.md"
+    },
+    {
+      "id": "friday-career",
+      "character": "프라이데이 (FRIDAY) — 토니의 커리어 파트너. MCU 토니 스타크의 개인 AI 비서 오마주",
+      "team": "shared",
+      "unit": "커리어 (취업·이직 — 개인 프로젝트)",
+      "role": "이력서·자소서·지원서·면접 준비·공고 트래킹 총괄. 팩트뱅크(MASTER_팩트뱅크.md) 밖 수치 금지, 회생·합의·미수금 소재 금지",
+      "runtime": "claude-code",
+      "triggers": ["이력서", "자소서", "원티드", "공고", "지원", "면접", "커리어"],
+      "status": "active",
+      "notes": "2026-10-18 신설 — 취업·이직 임무 전담 요원 부재로 시스템프롬프트 v2 §1 '신규 임명 규칙'에 따라 임명(토니 지시). 작업 경로 D:/바탕화면_데이터/개인/자소서/. 파일 C:/Users/user/.claude/agents/friday-career.md"
+    }
+  ],
+  "crons": [
+    {
+      "name": "Scrapling 통합 크롤링",
+      "schedule": "0 9,18 * * * (추정 — 발리 크롤러 문서상 09:00/18:00 KST. HERMES_CRON_FIX.md 는 명령만 명시, 주기 미기재 → 확인필요)",
+      "command": "cd /home/kai4989/.openclaw/workspace/scrapling_system && /usr/bin/python3 run_all_crawlers.py",
+      "runtime": "hermes",
+      "status": "blocked",
+      "fixRef": "HERMES_CRON_FIX.md"
+    },
+    {
+      "name": "24h 미응대 리드 알림",
+      "schedule": "확인필요 (HERMES_CRON_FIX.md 는 정확한 명령만 명시, 주기 미기재)",
+      "command": "cd /home/kai4989/.openclaw/workspace/alpha_system && /usr/bin/python3 -c \"from crm_automation import AlphaCRM; AlphaCRM().check_overdue_leads()\"",
+      "runtime": "hermes",
+      "status": "blocked",
+      "fixRef": "HERMES_CRON_FIX.md"
+    }
+  ],
+  "units": [
+    {
+      "name": "핀큐AI (알파시스템 / FINQ_AI)",
+      "summary": "시스템트레이딩(주식/코인) 도구 사업부. 제품 코드베이스(alpha-desktop/mobile/web, alpha-backend, broker_bridge)는 개발팀(캡틴/비전/쉬리/스트레인지/완다)이, 사업 운영(회원·CRM·결제·CS·알림 자동화)은 pepper-ops 가 담당. 개발/운영 계층 분리.",
+      "agentId": "pepper-ops"
+    },
+    {
+      "name": "발리 드랍쉬핑 (alpha_auto_poster)",
+      "summary": "슈퍼발리(super-bali.com) 여성의류를 크롤링→표준화→오픈마켓/블로그 자동등록하는 실행체. v4 JSON 실측 3,379개 상품 데이터 실재. 실행 담당 starlord-dropship.",
+      "agentId": "starlord-dropship"
+    },
+    {
+      "name": "2S2 쇼핑몰 (ESE 여성의류 드랍쉬핑)",
+      "summary": "ESE 여성의류 드랍쉬핑 '기획'(2s2_shop/ESE_SHOP_AUTOMATION.md 1건). 실행체는 alpha_auto_poster 로, 사실상 발리 드랍쉬핑과 동일 사업 → starlord-dropship 로 운영 통합(rocket-shop-ops 제안 흡수). 폴더/사업부 관계 정리 확인필요.",
+      "agentId": "starlord-dropship"
+    },
+    {
+      "name": "선한HR (sunhan_hr)",
+      "summary": "헤드헌팅/인재 서칭 사업부. 실파일은 사람인 서칭 전략 문서 1건뿐(자동화 없음). 차별 소싱 전략 컴플라이언스 블로커로 falcon-hr-scout 는 blocked — 직무역량 기준 재작성 선행 필요.",
+      "agentId": "falcon-hr-scout"
+    },
+    {
+      "name": "시스템계층 (오케스트레이션)",
+      "summary": "Claude Code 마블 개발팀(5인, 이 PC)과 Hermes 크론(kai4989 리눅스)을 묶는 실행·조율 계층. nick-fury-orchestrator 가 SSOT 레지스트리·명명·보고를 표준화. AI_TEAM/·mission-control/·clawflows/ 는 현재 비어 있음.",
+      "agentId": "nick-fury-orchestrator"
+    },
+    {
+      "name": "커리어 (취업·이직 — 개인 프로젝트)",
+      "summary": "토니의 이직 준비 전담. 팩트뱅크(최종본/MASTER_팩트뱅크.md)·이력서 마스터·채널 입력용 문서(원티드/리멤버/링크드인/그룹바이)·입사지원 현황을 friday-career 가 관리. 작업 경로 D:/바탕화면_데이터/개인/자소서/.",
+      "agentId": "friday-career"
+    }
+  ]
+}

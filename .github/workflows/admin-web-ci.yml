@@ -1,0 +1,71 @@
+name: Alpha Admin Web CI
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "alpha-admin-web/**"
+      - ".github/workflows/admin-web-ci.yml"
+  pull_request:
+    branches: ["main", "develop"]
+    paths:
+      - "alpha-admin-web/**"
+
+defaults:
+  run:
+    working-directory: alpha-admin-web
+
+jobs:
+  build:
+    name: 🌐 빌드 + 타입체크
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: alpha-admin-web/package-lock.json
+
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript check (관용)
+        run: ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json || echo "TS warnings ignored"
+
+      - name: Vite build
+        # 배포본이 접속자 localhost 를 호출하지 않도록 Render URL 을 빌드타임에 주입.
+        # 레포 변수(vars) 미설정 시 Render 기본값으로 폴백.
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://alpha-system-backend.onrender.com' }}
+          VITE_WS_URL: ${{ vars.VITE_WS_URL || 'wss://alpha-system-backend.onrender.com' }}
+        run: ./node_modules/.bin/vite build
+
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: alpha-admin-web-dist
+          path: alpha-admin-web/dist
+          retention-days: 7
+
+  # Cloudflare Pages 자동 배포 (선택, secret 등록 시)
+  deploy-cloudflare:
+    name: ☁ Cloudflare Pages 배포
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: alpha-admin-web-dist
+          path: alpha-admin-web/dist
+
+      - name: Deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy alpha-admin-web/dist --project-name=alpha-admin

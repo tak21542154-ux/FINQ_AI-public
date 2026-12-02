@@ -1,0 +1,2093 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ── Config ──────────────────────────────────────────────────────────────────
+# Resolve symlinks so this works when called via ~/.local/bin/clawflows
+SELF="$0"
+if [ -L "$SELF" ]; then
+  SELF="$(readlink "$SELF")"
+fi
+CLAWFLOWS_DIR="$(cd "$(dirname "$SELF")/../.." && pwd)"
+
+# Detect OpenClaw workspace (supports custom workspace directories)
+_oc_workspace=""
+if [ -f "$HOME/.openclaw/openclaw.json" ]; then
+  _oc_workspace="$(grep -o '"workspace"[[:space:]]*:[[:space:]]*"[^"]*"' "$HOME/.openclaw/openclaw.json" | sed 's/.*:.*"\([^"]*\)"/\1/' | head -1 || true)"
+fi
+_oc_workspace="${_oc_workspace:-$HOME/.openclaw/workspace}"
+
+AGENTS_MD="${AGENTS_MD:-$_oc_workspace/AGENTS.md}"
+BACKUP_DIR="${BACKUP_DIR:-$_oc_workspace/clawflows-backups}"
+COMMUNITY_DIR="$CLAWFLOWS_DIR/workflows/available/community"
+CUSTOM_DIR="$CLAWFLOWS_DIR/workflows/available/custom"
+ENABLED_DIR="$CLAWFLOWS_DIR/workflows/enabled"
+SUBMISSIONS_DIR="$CLAWFLOWS_DIR/community-submissions"
+BIN_TARGET="$HOME/.local/bin/clawflows"
+
+START_MARKER="<!-- clawflows:start -->"
+END_MARKER="<!-- clawflows:end -->"
+
+# ── Find openclaw (may not be in PATH when run from a non-interactive shell) ──
+_find_openclaw() {
+  # Allow override for testing
+  if [ "${OPENCLAW_CMD+set}" = "set" ]; then
+    echo "${OPENCLAW_CMD:-}"
+    return
+  fi
+  if command -v openclaw >/dev/null 2>&1; then
+    echo "openclaw"
+    return
+  fi
+  for try_path in "$HOME/.local/bin/openclaw" "/usr/local/bin/openclaw" "/opt/homebrew/bin/openclaw"; do
+    if [ -x "$try_path" ]; then
+      echo "$try_path"
+      return
+    fi
+  done
+}
+
+# ── Helpers ─────────────────────────────────────────────────────────────────
+
+cmd_help() {
+  # Colors matching OpenClaw's lobster palette (256-color)
+  local H='\033[1;38;5;202m'   # heading: bold red-orange (#FF5A2D)
+  local CMD='\033[38;5;208m'   # command: lighter orange (#FF7A3D)
+  local M='\033[38;5;245m'     # muted: warm gray (#8B7F77)
+  local R='\033[0m'
+
+  printf "\n${H}⚡️ ClawFlows${R} — Superpowers for your OpenClaw agent\n"
+  printf "\nUsage: ${H}clawflows${R} [command] [args]\n"
+
+  printf "\n${H}📋 Browsing${R}\n"
+  printf "  ${CMD}list${R}                 Show all workflows (enabled + available)\n"
+  printf "  ${CMD}list enabled${R}         Show only enabled workflows\n"
+  printf "  ${CMD}list available${R}       Show only available workflows\n"
+  printf "  ${CMD}dashboard${R}            Open workflows in your browser (runs in background)\n"
+  printf "  ${CMD}dashboard stop${R}       Stop the dashboard server\n"
+  printf "  ${CMD}dashboard status${R}     Check if the dashboard is running\n"
+
+  printf "\n${H}✨ Creating${R}\n"
+  printf "  ${CMD}create${R}               Create a new custom workflow (interactive)\n"
+  printf "  ${CMD}create --from-json${R}   Create from JSON (for agents)\n"
+
+  printf "\n${H}▶️  Running${R}\n"
+  printf "  ${CMD}run ${M}<name>${R} [--input <text>]  Run a workflow now (invokes your agent)\n"
+  printf "  ${CMD}logs ${M}[name] [date]${R}   Show recent run logs\n"
+
+  printf "\n${H}🔧 Managing${R}\n"
+  printf "  ${CMD}enable ${M}<name>${R}        Turn on a workflow (symlinks to enabled/)\n"
+  printf "  ${CMD}disable ${M}<name>${R}       Turn off a workflow (removes symlink)\n"
+  printf "  ${CMD}edit ${M}<name>${R}          Copy a community workflow to custom/ for editing\n"
+  printf "  ${CMD}open ${M}<name>${R}          Open a workflow in your editor\n"
+  printf "  ${CMD}validate ${M}<name>${R}      Check a workflow has required fields\n"
+  printf "  ${CMD}submit ${M}<name>${R}        Submit a custom workflow for community review\n"
+
+  printf "\n${H}📤 Sharing${R}\n"
+  printf "  ${CMD}share ${M}<name>${R}         Show shareable text for a workflow\n"
+  printf "  ${CMD}share ${M}<name> --copy${R}  Copy share text to clipboard (macOS)\n"
+  printf "  ${CMD}import ${M}<url>${R}         Install a workflow from a URL (gist, GitHub, any HTTPS)\n"
+
+  printf "\n${H}💾 Backup${R}\n"
+  printf "  ${CMD}backup${R}               Back up custom workflows and enabled list\n"
+  printf "  ${CMD}restore${R}              Restore from a backup\n"
+
+  printf "\n${H}🔄 Maintenance${R}\n"
+  printf "  ${CMD}update${R}               Pull the latest workflows from GitHub\n"
+  printf "  ${CMD}sync-agent${R}           Refresh your agent's workflow list in AGENTS.md\n"
+  printf "  ${CMD}doctor${R}               Check for workflow issues (broken symlinks, drift)\n"
+  printf "  ${CMD}uninstall${R}            Remove clawflows and clean up\n"
+
+  printf "\n${H}ℹ️  Info${R}\n"
+  printf "  ${CMD}help, --help, -h${R}     Show this help\n"
+
+  printf "\n${H}Examples${R}\n"
+  printf "  ${CMD}clawflows run send-morning-briefing${R}     ${M}Run a workflow right now${R}\n"
+  printf "  ${CMD}clawflows create${R}                        ${M}Create a new custom workflow${R}\n"
+  printf "  ${CMD}clawflows list${R}                          ${M}See everything${R}\n"
+  printf "  ${CMD}clawflows enable send-morning-briefing${R}  ${M}Turn on morning briefings${R}\n"
+  printf "  ${CMD}clawflows edit send-morning-briefing${R}    ${M}Make your own version${R}\n"
+  printf "  ${CMD}clawflows open send-morning-briefing${R}    ${M}Open in your editor${R}\n"
+  printf "  ${CMD}clawflows disable check-x${R}               ${M}Turn off X/Twitter workflow${R}\n"
+  printf "  ${CMD}clawflows validate my-workflow${R}          ${M}Check your workflow is valid${R}\n"
+  printf "  ${CMD}clawflows submit my-workflow${R}            ${M}Share your workflow with the community${R}\n"
+  printf "  ${CMD}clawflows update${R}                        ${M}Get new community workflows${R}\n"
+
+  printf "\n${H}How it works${R}\n"
+  printf "  Workflows live in ~/.openclaw/workspace/clawflows/workflows/\n"
+  printf "  ${M}•${R} available/community/  — from the repo (updated via git)\n"
+  printf "  ${M}•${R} available/custom/     — your own workflows (gitignored)\n"
+  printf "  ${M}•${R} enabled/              — symlinks to active workflows\n"
+  printf "\n  When you enable a workflow, a symlink is created. Disable removes\n"
+  printf "  the symlink — your custom workflows are never deleted.\n"
+  printf "\n  Use 'edit' to copy a community workflow to custom/ so you\n"
+  printf "  can modify it without losing changes on update. Use 'open' to\n"
+  printf "  open any workflow in your editor.\n"
+  echo ""
+}
+
+die() { echo "error: $1" >&2; exit 1; }
+
+# Validate workflow name to prevent path traversal attacks
+validate_workflow_name() {
+  local name="$1"
+  
+  # Reject names containing newlines (prevents bypass of single-line regex)
+  # Use case statement which handles newlines correctly (grep -q $'\n' is broken)
+  case "$name" in
+    *$'\n'*)
+      die "invalid workflow name: '$name' (must not contain newlines)"
+      ;;
+  esac
+  
+  # Only allow alphanumeric, dashes, underscores (no slashes, dots, or other special chars)
+  # Must start with alphanumeric, max length 64 chars
+  if ! printf '%s' "$name" | grep -qE '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$'; then
+    die "invalid workflow name: '$name' (use only letters, numbers, dashes, underscores; max 64 chars)"
+  fi
+}
+
+# Extract a frontmatter field from a WORKFLOW.md file.
+get_field() {
+  local file="$1" field="$2"
+  awk -v field="$field" '
+    BEGIN { in_fm=0 }
+    /^---$/ { in_fm++; next }
+    in_fm == 1 && $0 ~ "^" field ":" {
+      sub("^" field ":[ ]*", "")
+      gsub(/^["'"'"']|["'"'"']$/, "")
+      print
+      exit
+    }
+    in_fm >= 2 { exit }
+  ' "$file"
+}
+
+# Find workflow source: custom/ takes priority over community/
+_find_workflow() {
+  local name="$1"
+  if [ -d "$CUSTOM_DIR/$name" ]; then
+    echo "$CUSTOM_DIR/$name"
+  elif [ -d "$COMMUNITY_DIR/$name" ]; then
+    echo "$COMMUNITY_DIR/$name"
+  fi
+}
+
+# Build a line for a workflow: emoji + name + description
+_workflow_line() {
+  local dir="$1"
+  local name emoji desc label
+  name="$(basename "$dir")"
+  emoji=""
+  desc=""
+  if [ -f "$dir/WORKFLOW.md" ]; then
+    emoji="$(get_field "$dir/WORKFLOW.md" emoji)"
+    desc="$(get_field "$dir/WORKFLOW.md" description)"
+  fi
+  label="${emoji:+$emoji }$name"
+  if [ -n "$desc" ]; then
+    printf "    %-40s %s" "$label" "$desc"
+  else
+    printf "    %s" "$label"
+  fi
+}
+
+# ── Commands ────────────────────────────────────────────────────────────────
+
+# Create workflow from JSON (for agent/programmatic use)
+_create_from_json() {
+  local json="$1"
+
+  if [ -z "$json" ]; then
+    json="$(cat)"
+  fi
+
+  if [ -z "$json" ]; then
+    die "No JSON provided. Usage: clawflows create --from-json '{...}' or pipe JSON to stdin"
+  fi
+
+  # Parse JSON fields. Prefer jq when available so escaped quotes inside string
+  # values (e.g. a description that mentions `"Breakfast"`) survive extraction.
+  # Fall back to grep/sed when jq is missing, matching the prior behavior for
+  # simple values and documenting the limitation below.
+  local name emoji summary schedule author description
+  if command -v jq >/dev/null 2>&1; then
+    name="$(printf '%s' "$json" | jq -r '.name // empty' 2>/dev/null || true)"
+    emoji="$(printf '%s' "$json" | jq -r '.emoji // empty' 2>/dev/null || true)"
+    summary="$(printf '%s' "$json" | jq -r '.summary // empty' 2>/dev/null || true)"
+    schedule="$(printf '%s' "$json" | jq -r '.schedule // empty' 2>/dev/null || true)"
+    author="$(printf '%s' "$json" | jq -r '.author // empty' 2>/dev/null || true)"
+    description="$(printf '%s' "$json" | jq -r '.description // empty' 2>/dev/null || true)"
+    # jq -r already decoded JSON escapes (\n, \t, \\, \") into their literal
+    # characters, so no further decoding is needed on this path.
+  else
+    name="$(echo "$json" | grep -o '"name"[[:space:]]*:[[:space:]]*"[^"]*"' | sed 's/.*:.*"\([^"]*\)"/\1/' | head -1 || true)"
+    emoji="$(echo "$json" | grep -o '"emoji"[[:space:]]*:[[:space:]]*"[^"]*"' | sed 's/.*:.*"\([^"]*\)"/\1/' | head -1 || true)"
+    summary="$(echo "$json" | grep -o '"summary"[[:space:]]*:[[:space:]]*"[^"]*"' | sed 's/.*:.*"\([^"]*\)"/\1/' | head -1 || true)"
+    schedule="$(echo "$json" | grep -o '"schedule"[[:space:]]*:[[:space:]]*"[^"]*"' | sed 's/.*:.*"\([^"]*\)"/\1/' | head -1 || true)"
+    author="$(echo "$json" | grep -o '"author"[[:space:]]*:[[:space:]]*"[^"]*"' | sed 's/.*:.*"\([^"]*\)"/\1/' | head -1 || true)"
+    # Known limitation without jq: the `[^"]*` class stops at the first `"`
+    # character even when escaped as `\"`, so descriptions that quote words
+    # (e.g. `"Breakfast"`) get truncated. Installing jq (standard on macOS via
+    # Homebrew and on most Linux distros) fixes this.
+    description="$(echo "$json" | grep -o '"description"[[:space:]]*:[[:space:]]*"[^"]*"' | sed 's/.*:.*"\([^"]*\)"/\1/' | head -1 || true)"
+
+    # Decode JSON escape sequences (e.g. \n from textarea input)
+    description="$(printf '%s' "$description" | awk '{gsub(/\\n/,"\n")}1')"
+  fi
+
+  # Validate required fields
+  [ -n "$name" ] || die "Missing required field: name"
+  validate_workflow_name "$name"
+  [ -n "$summary" ] || die "Missing required field: summary"
+  [ -n "$description" ] || die "Missing required field: description"
+
+  # Defaults
+  emoji="${emoji:-🔧}"
+
+  # Check if already exists
+  if [ -d "$CUSTOM_DIR/$name" ] || [ -d "$COMMUNITY_DIR/$name" ]; then
+    die "Workflow '$name' already exists"
+  fi
+
+  # Build the WORKFLOW.md content
+  local workflow_content="---
+name: $name
+emoji: \"$emoji\"
+description: $summary"
+
+  if [ -n "$schedule" ]; then
+    workflow_content="$workflow_content
+schedule: \"$schedule\""
+  fi
+
+  if [ -n "$author" ]; then
+    workflow_content="$workflow_content
+author: $author"
+  fi
+
+  local title
+  title="$(echo "${name//-/ }" | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) tolower(substr($i,2))}1')"
+
+  workflow_content="$workflow_content
+---
+
+# $title
+
+$description
+"
+
+  # Create in custom/ directory
+  local workflow_dir="$CUSTOM_DIR/$name"
+  mkdir -p "$workflow_dir"
+  printf '%s' "$workflow_content" > "$workflow_dir/WORKFLOW.md"
+
+  echo "✓ Created $workflow_dir/WORKFLOW.md"
+
+  # Auto-enable it
+  cmd_enable "$name"
+
+  # Show how to use it
+  echo ""
+  echo "To run: ask your agent \"Run $name\""
+  if [ -n "$schedule" ]; then
+    echo "Scheduled: $schedule"
+  fi
+  echo "To edit: $workflow_dir/WORKFLOW.md"
+}
+
+cmd_create() {
+  if [ "${1:-}" = "--from-json" ]; then
+    _create_from_json "${2:-}"
+    return
+  fi
+
+  echo ""
+  echo "  ⚡️ Create a new workflow"
+  echo ""
+
+  # 1. Name
+  local name=""
+  while [ -z "$name" ]; do
+    printf "  Name (e.g., check-water-intake): "
+    read -r name
+    if [ -n "$name" ]; then
+      name="$(echo "$name" | tr '[:upper:]' '[:lower:]' | tr ' ' '-')"
+      # Validate name format
+      if ! printf '%s' "$name" | grep -qE '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$'; then
+        echo "  ⚠️  Invalid name: use only letters, numbers, dashes, underscores (max 64 chars)"
+        name=""
+        continue
+      fi
+      # Suggest a verb-prefixed name if they didn't use one
+      if ! echo "$name" | grep -qE '^(activate|process|check|build|send|sync|track|draft|review|plan|prep|curate|summarize|backup|clean|rotate|find)-'; then
+        echo "  💡 Tip: names usually start with a verb like check-$name or track-$name"
+      fi
+      if [ -d "$CUSTOM_DIR/$name" ] || [ -d "$COMMUNITY_DIR/$name" ]; then
+        echo "  ⚠️  Workflow '$name' already exists"
+        name=""
+        continue
+      fi
+    fi
+  done
+
+  # 2. Emoji
+  printf "  Emoji (e.g., 💧): "
+  read -r emoji
+  emoji="${emoji:-🔧}"
+
+  # 3. Summary
+  local summary=""
+  while [ -z "$summary" ]; do
+    printf "  One-line summary: "
+    read -r summary
+  done
+
+  # 4. Schedule
+  echo ""
+  echo "  When should it run?"
+  echo "    Examples: \"9am\", \"9am, 5pm\", \"8am, 12pm, 4pm, 8pm\""
+  echo "    Leave blank for on-demand only"
+  printf "  Schedule: "
+  read -r schedule
+
+  # 5. Author
+  echo ""
+  echo "  Your name (optional, for credit)"
+  echo "    GitHub username, @twitter, or both: \"nikilster @nikil\""
+  printf "  You: "
+  read -r author
+
+  # 6. Description
+  echo ""
+  echo "  Describe what this workflow does."
+  echo "  What should the agent do when running it? Be specific."
+  echo "  Keep it generic — say \"the user\" instead of your name,"
+  echo "  and don't hardcode locations, apps, or personal details."
+  echo "  (Enter a blank line when done)"
+  echo ""
+  local description=""
+  local line
+  while IFS= read -r line; do
+    [ -z "$line" ] && break
+    if [ -z "$description" ]; then
+      description="$line"
+    else
+      description="$description"$'\n'"$line"
+    fi
+  done
+
+  # Build content
+  local workflow_content="---
+name: $name
+emoji: \"$emoji\"
+description: $summary"
+
+  if [ -n "$schedule" ]; then
+    workflow_content="$workflow_content
+schedule: \"$schedule\""
+  fi
+
+  if [ -n "$author" ]; then
+    workflow_content="$workflow_content
+author: $author"
+  fi
+
+  local title
+  title="$(echo "${name//-/ }" | awk '{for(i=1;i<=NF;i++) $i=toupper(substr($i,1,1)) tolower(substr($i,2))}1')"
+
+  workflow_content="$workflow_content
+---
+
+# $title
+
+$description
+"
+
+  # Create in custom/ directory
+  local workflow_dir="$CUSTOM_DIR/$name"
+  mkdir -p "$workflow_dir"
+  printf '%s' "$workflow_content" > "$workflow_dir/WORKFLOW.md"
+
+  echo ""
+  echo "  ✓ Created $workflow_dir/WORKFLOW.md"
+  echo ""
+  echo "  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  echo "$workflow_content" | sed 's/^/  /'
+  echo "  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  echo ""
+
+  # Auto-enable
+  cmd_enable "$name"
+
+  echo ""
+  echo "  Your workflow is ready!"
+  echo ""
+  echo "  To run:  ask your agent \"Run $name\""
+  if [ -n "$schedule" ]; then
+    echo "  Scheduled: $schedule"
+  fi
+  echo "  To edit: $workflow_dir/WORKFLOW.md"
+  echo ""
+}
+
+cmd_list() {
+  local filter="${1:-all}"
+  local name dir found=false
+  local custom_enabled=()
+  local custom_available=()
+  local community_enabled=()
+  local community_available=()
+  local seen_names=""
+
+  # Collect custom workflows
+  for dir in "$CUSTOM_DIR"/*/; do
+    [ -d "$dir" ] || continue
+    name="$(basename "$dir")"
+    [ "$name" = ".gitkeep" ] && continue
+    seen_names="$seen_names $name "
+    found=true
+
+    if [ -L "$ENABLED_DIR/$name" ] || [ -d "$ENABLED_DIR/$name" ]; then
+      custom_enabled+=("$(_workflow_line "$dir")")
+    else
+      custom_available+=("$(_workflow_line "$dir")")
+    fi
+  done
+
+  # Collect community workflows (skip names already seen in custom/)
+  for dir in "$COMMUNITY_DIR"/*/; do
+    [ -d "$dir" ] || continue
+    name="$(basename "$dir")"
+    case "$seen_names" in
+      *" $name "*) continue ;;
+    esac
+    found=true
+
+    if [ -L "$ENABLED_DIR/$name" ] || [ -d "$ENABLED_DIR/$name" ]; then
+      community_enabled+=("$(_workflow_line "$dir")")
+    else
+      community_available+=("$(_workflow_line "$dir")")
+    fi
+  done
+
+  if ! $found; then
+    echo ""
+    echo "  No workflows found."
+    echo ""
+    echo "  Make sure clawflows is installed correctly:"
+    echo "    curl -fsSL https://raw.githubusercontent.com/nikilster/clawflows/main/system/install.sh | bash"
+    echo ""
+    return
+  fi
+
+  if [ "$filter" = "all" ] || [ "$filter" = "enabled" ]; then
+    if [ ${#custom_enabled[@]} -gt 0 ]; then
+      echo ""
+      echo "  Your Workflows — Enabled (${#custom_enabled[@]})"
+      echo "  ──────────────────────────"
+      for line in "${custom_enabled[@]}"; do
+        echo "$line"
+      done
+    fi
+    if [ ${#community_enabled[@]} -gt 0 ]; then
+      echo ""
+      echo "  Community — Enabled (${#community_enabled[@]})"
+      echo "  ──────────────────────"
+      for line in "${community_enabled[@]}"; do
+        echo "$line"
+      done
+    fi
+    if [ "$filter" = "enabled" ] && [ ${#custom_enabled[@]} -eq 0 ] && [ ${#community_enabled[@]} -eq 0 ]; then
+      echo ""
+      echo "  No workflows enabled yet."
+      echo "  Run 'clawflows list' to see what's available."
+    fi
+  fi
+
+  if [ "$filter" = "all" ] || [ "$filter" = "available" ]; then
+    if [ ${#custom_available[@]} -gt 0 ]; then
+      echo ""
+      echo "  Your Workflows — Available (${#custom_available[@]})"
+      echo "  ────────────────────────────"
+      for line in "${custom_available[@]}"; do
+        echo "$line"
+      done
+    fi
+    if [ ${#community_available[@]} -gt 0 ]; then
+      echo ""
+      echo "  Community — Available (${#community_available[@]})"
+      echo "  ────────────────────────"
+      for line in "${community_available[@]}"; do
+        echo "$line"
+      done
+    fi
+  fi
+
+  echo ""
+  echo "  clawflows enable <name>    Turn on a workflow"
+  echo "  clawflows disable <name>   Turn off a workflow"
+}
+
+cmd_enable() {
+  local name="$1"
+  validate_workflow_name "$name"
+  local source_dir
+  source_dir="$(_find_workflow "$name")"
+
+  [ -n "$source_dir" ] || die "workflow '$name' not found"
+
+  if [ -L "$ENABLED_DIR/$name" ] || [ -d "$ENABLED_DIR/$name" ]; then
+    echo "already enabled: $name"
+    return
+  fi
+
+  # Create symlink
+  ln -s "$source_dir" "$ENABLED_DIR/$name"
+
+  # Show a friendly enable message
+  local wf_file="$source_dir/WORKFLOW.md"
+  local emoji desc schedule
+  emoji="$(get_field "$wf_file" emoji)"
+  desc="$(get_field "$wf_file" description)"
+  schedule="$(get_field "$wf_file" schedule)"
+
+  local label="${emoji:+$emoji }$name"
+  echo ""
+  echo "  $label enabled"
+  if [ -n "$desc" ]; then
+    echo "  $desc"
+  fi
+  if [ -n "$schedule" ]; then
+    echo "  Runs daily at $schedule"
+  else
+    echo "  On-demand — run anytime with: clawflows run $name"
+  fi
+  echo ""
+
+  # If this workflow has a schedule, ensure the scheduler cron is set up
+  if [ -n "$schedule" ]; then
+    local oc
+    oc="$(_find_openclaw)"
+    if [ -n "$oc" ] && ! "$oc" cron list </dev/null 2>/dev/null | grep -q "clawflows-scheduler"; then
+      "$oc" cron add \
+        --name "clawflows-scheduler" \
+        --cron "*/15 * * * *" \
+        --session isolated \
+        --message "Read and execute $CLAWFLOWS_DIR/system/scheduler.md" \
+        --no-deliver </dev/null >/dev/null 2>&1 || true
+    fi
+  fi
+
+  cmd_sync >/dev/null 2>&1
+}
+
+cmd_disable() {
+  local name="$1"
+  validate_workflow_name "$name"
+  if [ ! -L "$ENABLED_DIR/$name" ] && [ ! -d "$ENABLED_DIR/$name" ]; then
+    echo "not enabled: $name"
+    return
+  fi
+
+  # Remove symlink (or directory if somehow it's not a symlink)
+  rm -rf "$ENABLED_DIR/$name"
+  echo "disabled: $name"
+  cmd_sync
+}
+
+cmd_edit() {
+  local name="$1"
+  validate_workflow_name "$name"
+
+  # Already in custom? Just show the path
+  if [ -d "$CUSTOM_DIR/$name" ]; then
+    echo "workflow is in custom/: $name"
+    echo ""
+    echo "  Edit: $CUSTOM_DIR/$name/WORKFLOW.md"
+    return
+  fi
+
+  # In community? Copy to custom
+  if [ -d "$COMMUNITY_DIR/$name" ]; then
+    cp -r "$COMMUNITY_DIR/$name" "$CUSTOM_DIR/$name"
+    echo "copied to custom/: $name"
+
+    # If it was enabled, update the symlink to point to custom/
+    if [ -L "$ENABLED_DIR/$name" ]; then
+      rm "$ENABLED_DIR/$name"
+      ln -s "$CUSTOM_DIR/$name" "$ENABLED_DIR/$name"
+      echo "updated symlink to custom version"
+    fi
+
+    echo ""
+    echo "  Edit: $CUSTOM_DIR/$name/WORKFLOW.md"
+    echo "  Your changes won't be overwritten by updates."
+    return
+  fi
+
+  die "workflow '$name' not found"
+}
+
+cmd_open() {
+  local name="$1"
+  validate_workflow_name "$name"
+  local wf_file=""
+
+  # Find the workflow file (custom takes priority)
+  if [ -d "$CUSTOM_DIR/$name" ]; then
+    wf_file="$CUSTOM_DIR/$name/WORKFLOW.md"
+  elif [ -d "$COMMUNITY_DIR/$name" ]; then
+    # It's a community workflow - suggest editing first
+    echo "note: '$name' is a community workflow"
+    echo "      Changes will be lost on update. Run 'clawflows edit $name' first to make it editable."
+    echo ""
+    wf_file="$COMMUNITY_DIR/$name/WORKFLOW.md"
+  else
+    die "workflow '$name' not found"
+  fi
+
+  [ -f "$wf_file" ] || die "WORKFLOW.md not found at $wf_file"
+
+  # Find an editor
+  local editor="${EDITOR:-}"
+  if [ -z "$editor" ]; then
+    # Try common editors
+    for e in code vim nano vi; do
+      if command -v "$e" >/dev/null 2>&1; then
+        editor="$e"
+        break
+      fi
+    done
+  fi
+
+  if [ -z "$editor" ]; then
+    echo "No editor found. Set \$EDITOR or install vim/nano."
+    echo ""
+    echo "  File: $wf_file"
+    return 1
+  fi
+
+  echo "Opening $wf_file..."
+  $editor "$wf_file"
+}
+
+cmd_update() {
+  echo "Updating clawflows..."
+
+  # Capture current updates.md content before pulling
+  local updates_file="$CLAWFLOWS_DIR/docs/updates.md"
+  local old_updates=""
+  if [ -f "$updates_file" ]; then
+    old_updates="$(cat "$updates_file")"
+  fi
+
+  if git -C "$CLAWFLOWS_DIR" pull --ff-only --quiet 2>/dev/null; then
+    echo "Updated to latest version."
+  else
+    echo "Could not update (offline or local changes). Try: git -C $CLAWFLOWS_DIR pull"
+    return 1
+  fi
+
+  # Show what's new by diffing updates.md
+  if [ -f "$updates_file" ]; then
+    local new_updates
+    new_updates="$(cat "$updates_file")"
+    if [ "$old_updates" != "$new_updates" ] && [ -n "$old_updates" ]; then
+      # Extract lines that are new (present in new but not in old)
+      local new_lines
+      new_lines="$(diff <(echo "$old_updates") <(echo "$new_updates") | grep '^> ' | sed 's/^> //' || true)"
+      # Filter to just the bullet point entries (skip headings and blank lines)
+      local entries
+      entries="$(echo "$new_lines" | grep '^- ' || true)"
+      if [ -n "$entries" ]; then
+        echo ""
+        echo "What's new:"
+        echo "$entries"
+      fi
+    elif [ -z "$old_updates" ]; then
+      echo ""
+      echo "Release notes available at: docs/updates.md"
+    fi
+  fi
+
+  cmd_sync
+  echo ""
+  echo "IMPORTANT: Re-read your AGENTS.md file now to pick up any new instructions or workflows."
+}
+
+cmd_uninstall() {
+  echo ""
+  echo "  This will remove:"
+  echo "    • CLI symlink at $BIN_TARGET"
+  echo "    • ClawFlows section from AGENTS.md"
+  echo "    • Scheduler cron job"
+  echo ""
+  echo "  Your custom workflows in $CUSTOM_DIR/ will NOT be deleted."
+  echo "  The repo at $CLAWFLOWS_DIR/ will NOT be deleted."
+  echo ""
+  printf "  Are you sure? [y/N] "
+  read -r confirm
+  if [ "$confirm" != "y" ] && [ "$confirm" != "Y" ]; then
+    echo "  Cancelled."
+    return
+  fi
+
+  if [ -L "$BIN_TARGET" ]; then
+    rm -f "$BIN_TARGET"
+    echo "  Removed $BIN_TARGET"
+  fi
+
+  if [ -f "$AGENTS_MD" ] && grep -qF "$START_MARKER" "$AGENTS_MD"; then
+    local tmpfile
+    tmpfile="$(mktemp)"
+    awk -v start="$START_MARKER" -v end="$END_MARKER" '
+      $0 == start { skip=1; next }
+      $0 == end   { skip=0; next }
+      !skip       { print }
+    ' "$AGENTS_MD" > "$tmpfile"
+    mv "$tmpfile" "$AGENTS_MD"
+    echo "  Removed ClawFlows section from AGENTS.md"
+  fi
+
+  local oc
+  oc="$(_find_openclaw)"
+  if [ -n "$oc" ]; then
+    "$oc" cron remove --name "clawflows-scheduler" </dev/null >/dev/null 2>&1 || true
+    echo "  Removed scheduler cron"
+  fi
+
+  echo ""
+  echo "  Done. To fully remove, also run:"
+  echo "    rm -rf $CLAWFLOWS_DIR"
+  echo ""
+  echo "  ⚠️  Warning: This will delete any custom workflows you created."
+  echo "     Back up $CUSTOM_DIR/ first if you want to keep them."
+  echo ""
+}
+
+cmd_doctor() {
+  echo ""
+  echo "  🩺 ClawFlows Doctor"
+  echo ""
+
+  local issues=0
+
+  # Check for non-symlink entries in enabled/
+  for entry in "$ENABLED_DIR"/*/; do
+    [ -d "$entry" ] || continue
+    local name
+    name="$(basename "$entry")"
+    if [ ! -L "$ENABLED_DIR/$name" ]; then
+      echo "  ⚠️  $name is a direct copy in enabled/ (should be a symlink)"
+      echo "     Fix: move to available/custom/$name/ and symlink back"
+      issues=$((issues + 1))
+    fi
+  done
+
+  # Check for broken symlinks in enabled/
+  for entry in "$ENABLED_DIR"/*; do
+    [ -L "$entry" ] || continue
+    if [ ! -e "$entry" ]; then
+      local name
+      name="$(basename "$entry")"
+      echo "  ❌ $name is a broken symlink (target missing)"
+      echo "     Target: $(readlink "$entry")"
+      issues=$((issues + 1))
+    fi
+  done
+
+  # Check for custom workflows not in available/custom/
+  for entry in "$ENABLED_DIR"/*; do
+    [ -L "$entry" ] || continue
+    [ -e "$entry" ] || continue
+    local target
+    target="$(readlink "$entry")"
+    local name
+    name="$(basename "$entry")"
+    if [[ "$target" != *"/available/custom/"* ]] && [[ "$target" != *"/available/community/"* ]]; then
+      echo "  ⚠️  $name symlink points outside available/: $target"
+      issues=$((issues + 1))
+    fi
+  done
+
+  if [ "$issues" -eq 0 ]; then
+    echo "  ✅ All workflows look healthy!"
+    echo "     All enabled workflows are proper symlinks."
+  else
+    echo ""
+    echo "  Found $issues issue(s)."
+  fi
+  echo ""
+}
+
+cmd_sync() {
+  local block
+  block="$(_build_block)"
+
+  if [ ! -f "$AGENTS_MD" ]; then
+    echo "note: AGENTS.md not found at $AGENTS_MD (skipping sync)"
+    return 0
+  fi
+
+  if grep -qF "$START_MARKER" "$AGENTS_MD"; then
+    _replace_block "$block"
+  else
+    printf "\n%s\n" "$block" >> "$AGENTS_MD"
+  fi
+
+  echo "synced AGENTS.md"
+}
+
+# ── Block builder ───────────────────────────────────────────────────────────
+
+_build_block() {
+  local lines=()
+
+  lines+=("$START_MARKER")
+  lines+=("## ClawFlows")
+  lines+=("")
+  lines+=("Workflows from \`$CLAWFLOWS_DIR/\`. When the user asks you to do something that matches an enabled workflow, run it with \`clawflows run\`.")
+  lines+=("")
+  lines+=("### Running a Workflow")
+  lines+=("1. Match the user's request to a workflow in the Enabled Workflows list below")
+  lines+=("2. Run \`clawflows run <name> --input \"<the user's message>\"\` — always pass the user's original message text as --input so the workflow has context")
+  lines+=("")
+  lines+=("### CLI Commands")
+  lines+=("- \`clawflows dashboard\` — open a visual workflow browser in the user's web browser (runs in background, survives terminal close)")
+  lines+=("- \`clawflows list\` — see all workflows")
+  lines+=("- \`clawflows enable <name>\` — turn on a workflow")
+  lines+=("- \`clawflows disable <name>\` — turn off a workflow")
+  lines+=("- \`clawflows create\` — create a new custom workflow (auto-enables it and syncs AGENTS.md)")
+  lines+=("- \`clawflows edit <name>\` — copy a community workflow to custom/ for editing")
+  lines+=("- \`clawflows open <name>\` — open a workflow in your editor")
+  lines+=("- \`clawflows validate <name>\` — check a workflow has required fields")
+  lines+=("- \`clawflows submit <name>\` — submit a custom workflow for community review")
+  lines+=("- \`clawflows share <name>\` — generate shareable text for a workflow (emoji, name, description, install command)")
+  lines+=("- \`clawflows import <url>\` — install a workflow from a URL (GitHub, gist, any HTTPS). Validates frontmatter and saves to custom/")
+  lines+=("- \`clawflows logs [name] [date]\` — show recent run logs with output (what happened, results, errors)")
+  lines+=("- \`clawflows backup\` — back up custom workflows and enabled list")
+  lines+=("- \`clawflows restore\` — restore from a backup")
+  lines+=("- \`clawflows update\` — pull the latest community workflows. **After running, re-read your AGENTS.md** to pick up new instructions")
+  lines+=("- \`clawflows sync-agent\` — refresh your agent's workflow list in AGENTS.md")
+  lines+=("")
+  lines+=("### Sharing Workflows")
+  lines+=("When the user wants to share a workflow with someone:")
+  lines+=("- \`clawflows share <name>\` — generates shareable text with the workflow's emoji, name, description, and import command")
+  lines+=("- \`clawflows share <name> --copy\` — same but copies to clipboard (macOS)")
+  lines+=("- The dashboard also has a Share button in each workflow's detail panel")
+  lines+=("")
+  lines+=("When the user wants to install a workflow someone shared with them:")
+  lines+=("- \`clawflows import <url>\` — downloads a WORKFLOW.md from a URL, validates it, and saves to custom/")
+  lines+=("- Supports raw GitHub URLs, GitHub blob URLs (auto-converts to raw), and gist URLs")
+  lines+=("")
+  lines+=("When the user wants to submit a workflow to the community:")
+  lines+=("1. Create the workflow: \`clawflows create\`")
+  lines+=("2. Test it: \`clawflows run <name>\`")
+  lines+=("3. Submit it: \`clawflows submit <name>\`")
+  lines+=("4. Follow the PR instructions shown after submit")
+  lines+=("")
+  lines+=("### Creating Workflows")
+  lines+=("When the user wants to create a workflow, **read \`$CLAWFLOWS_DIR/docs/creating-workflows.md\` first and follow it.** It walks you through the interactive flow — asking questions, then creating with \`clawflows create --from-json\`.")
+  lines+=("")
+  lines+=("**Workflow name requirements:**")
+  lines+=("- Must start with a letter or number")
+  lines+=("- Can contain only letters, numbers, dashes (-), and underscores (_)")
+  lines+=("- No dots, slashes, or other special characters")
+  lines+=("- Maximum 64 characters")
+  lines+=("- Examples: \`my-workflow\`, \`check_email_v2\`, \`daily123\`")
+  lines+=("")
+  lines+=("**Important:** \`clawflows create\` auto-enables the workflow and updates AGENTS.md — do NOT run \`clawflows enable\` separately. After creating, **re-read your AGENTS.md** to pick up the new workflow. Never create workflow files directly — always use the CLI.")
+  lines+=("")
+  lines+=("### After Enabling or Creating a Workflow")
+  lines+=("After you enable or create a workflow, read its WORKFLOW.md and check what services it needs. Workflows reference services using \`**X skill**\` (e.g., \`**email skill**\`, \`**calendar skill**\`, \`**messaging skill**\`). For each service referenced:")
+  lines+=("")
+  lines+=("1. Check whether you currently have access to that service (e.g., do you have an email MCP, calendar MCP, etc.?)")
+  lines+=("2. If the service is **essential** to the workflow (e.g., check-email needs email, check-calendar needs calendar) — tell the user they need to install it for the workflow to work, and offer to walk them through setting it up.")
+  lines+=("3. If the service is **optional/enhancing** (e.g., messaging skill for sending a summary — you can just show the summary directly instead) — tell the user the workflow will still work without it, but suggest they install it for a better experience.")
+  lines+=("4. Keep it brief — just mention what's missing, don't list services they already have.")
+  lines+=("")
+  lines+=("### ⚠️ Never Write Directly to \`enabled/\`")
+  lines+=("The \`workflows/enabled/\` folder should **ONLY contain symlinks**. Never create, copy, or edit files directly in \`enabled/\`.")
+  lines+=("- **New workflow** → \`clawflows create --from-json\`")
+  lines+=("- **Edit a custom workflow** → edit the source in \`workflows/available/custom/<name>/WORKFLOW.md\`")
+  lines+=("- **Customize a community workflow** → \`clawflows edit <name>\` (copies to custom/ for safe editing)")
+  lines+=("- Writing directly to \`enabled/\` causes drift, breaks symlinks, and can be overwritten by updates.")
+  lines+=("")
+  lines+=("### What Users Say → What To Do")
+  lines+=("| What they say | What you do |")
+  lines+=("| --- | --- |")
+  lines+=("| \"Run my morning briefing\" | Run the \`send-morning-briefing\` workflow |")
+  lines+=("| \"Check my email\" | Run the \`process-email\` workflow |")
+  lines+=("| \"What workflows do I have?\" | Run \`clawflows list enabled\` |")
+  lines+=("| \"What else is available?\" | Run \`clawflows list available\` |")
+  lines+=("| \"Turn on sleep mode\" | Run the \`activate-sleep-mode\` workflow |")
+  lines+=("| \"Enable the news digest\" | Run \`clawflows enable send-news-digest\` |")
+  lines+=("| \"Disable the X checker\" | Run \`clawflows disable check-x\` |")
+  lines+=("| \"Check my calendar\" | Run the \`check-calendar\` workflow |")
+  lines+=("| \"Prep for my next meeting\" | Run the \`build-meeting-prep\` workflow |")
+  lines+=("| \"Get new workflows\" | Run \`clawflows update\` |")
+  lines+=("| \"What can you automate?\" | Run \`clawflows list available\` and summarize |")
+  lines+=("| \"Show me the logs\" | Run \`clawflows logs\` |")
+  lines+=("| \"What happened when X ran?\" | Run \`clawflows logs <name>\` |")
+  lines+=("| \"Why did X fail?\" | Run \`clawflows logs <name>\` and check for errors |")
+  lines+=("| \"Process my downloads\" | Run the \`process-downloads\` workflow |")
+  lines+=("| \"How's my disk space?\" | Run the \`check-disk\` workflow |")
+  lines+=("| \"Uninstall clawflows\" | Run \`clawflows uninstall\` (confirm with user first) |")
+  lines+=("| \"Make me a workflow\" / \"Make a clawflow\" / \"I want an automation for...\" | Create a custom workflow (see Creating Workflows above) |")
+  lines+=("| \"Install this workflow\" / \"Import from URL\" | Run \`clawflows import <url>\` |")
+  lines+=("")
+  lines+=("If the user asks for something that sounds like a workflow but you're not sure which one, run \`clawflows list\` and find the best match. If no existing workflow fits, offer to create a custom one.")
+  lines+=("")
+  lines+=("### Workflow Locations")
+  lines+=("- **Community workflows:** \`$CLAWFLOWS_DIR/workflows/available/community/\`")
+  lines+=("- **Custom workflows:** \`$CLAWFLOWS_DIR/workflows/available/custom/\`")
+  lines+=("- **Enabled workflows:** \`$CLAWFLOWS_DIR/workflows/enabled/\` (symlinks)")
+  lines+=("- Each workflow has a \`WORKFLOW.md\` — this is the file you read and follow when running it")
+  lines+=("- Enabling creates a symlink in \`enabled/\` pointing to \`community/\` or \`custom/\`. Disabling removes the symlink — no data is deleted.")
+  lines+=("")
+  lines+=("### Scheduled vs On-Demand")
+  lines+=("- Workflows with a \`schedule\` field run automatically (e.g., \`schedule: \"7am\"\`)")
+  lines+=("- Workflows without a schedule are on-demand only — the user has to ask you to run them")
+  lines+=("- The user can always trigger any workflow manually regardless of schedule")
+  lines+=("")
+  lines+=("### Keep Workflows Simple")
+  lines+=("Write workflow descriptions that are **clear, simple, and to the point**:")
+  lines+=("- Short steps — each step is one clear action, not a paragraph")
+  lines+=("- Plain language — write like you're telling a friend what to do")
+  lines+=("- Fewer steps is better — if you can say it in 3 steps, don't use 7")
+  lines+=("")
+  lines+=("### Keep Workflows Generic")
+  lines+=("Write them so **any user** can use them without editing:")
+  lines+=("- **Never hardcode** the user's name, location, timezone, employer, skills, or preferences")
+  lines+=("- **Discover at runtime** — check the user's calendar, location, or settings when the workflow runs instead of baking values in")
+  lines+=("- **Use generic language** — say \"the user\" not a specific person's name")
+  lines+=("- **Bad:** \"Check weather in San Francisco and summarize Nikil's React meetings\"")
+  lines+=("- **Good:** \"Check weather for the user's location and summarize today's meetings\"")
+  lines+=("")
+
+  local has_enabled=false
+  local entries=()
+  for link in "$ENABLED_DIR"/*/; do
+    [ -d "$link" ] || continue
+    local name desc schedule wf_file target_dir
+    name="$(basename "$link")"
+    [ "$name" = ".gitkeep" ] && continue
+
+    # Resolve symlink to get actual path
+    if [ -L "$link" ]; then
+      target_dir="$(readlink "$link")"
+    else
+      target_dir="$link"
+    fi
+
+    wf_file="$target_dir/WORKFLOW.md"
+    [ -f "$wf_file" ] || wf_file="$link/WORKFLOW.md"
+    [ -f "$wf_file" ] || continue
+
+    desc="$(get_field "$wf_file" description)"
+    schedule="$(get_field "$wf_file" schedule)"
+    if [ -n "$schedule" ]; then
+      entries+=("- **$name** ($schedule): $desc → \`$wf_file\`")
+    else
+      entries+=("- **$name** (on-demand): $desc → \`$wf_file\`")
+    fi
+    has_enabled=true
+  done
+
+  if $has_enabled; then
+    lines+=("### Enabled Workflows")
+    lines+=("When the user asks for any of these, run \`clawflows run <name> --input \"<user's message>\"\`.")
+    for entry in "${entries[@]}"; do
+      lines+=("$entry")
+    done
+  else
+    lines+=("No workflows enabled yet. Run \`clawflows list\` to see what's available.")
+  fi
+
+  lines+=("$END_MARKER")
+
+  printf '%s\n' "${lines[@]}"
+}
+
+_replace_block() {
+  local new_block="$1"
+  local tmpfile blockfile
+  tmpfile="$(mktemp)"
+  blockfile="$(mktemp)"
+
+  printf '%s\n' "$new_block" > "$blockfile"
+
+  awk -v start="$START_MARKER" -v end="$END_MARKER" -v bf="$blockfile" '
+    $0 == start { while ((getline line < bf) > 0) print line; close(bf); skip=1; next }
+    $0 == end   { skip=0; next }
+    !skip       { print }
+  ' "$AGENTS_MD" > "$tmpfile"
+
+  mv "$tmpfile" "$AGENTS_MD"
+  rm -f "$blockfile"
+}
+
+cmd_backup() {
+  local filename="${1:-}"
+  local timestamp
+  timestamp="$(date +%Y-%m-%d-%H%M%S)"
+
+  if [ -z "$filename" ]; then
+    filename="clawflows-$timestamp.tar.gz"
+  elif [[ "$filename" != *.tar.gz ]]; then
+    filename="$filename.tar.gz"
+  fi
+
+  mkdir -p "$BACKUP_DIR"
+
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+
+  # Copy custom workflows
+  if [ -d "$CUSTOM_DIR" ] && [ "$(ls -A "$CUSTOM_DIR" 2>/dev/null | grep -v '.gitkeep')" ]; then
+    mkdir -p "$tmpdir/custom"
+    for wf in "$CUSTOM_DIR"/*/; do
+      [ -d "$wf" ] || continue
+      local name="$(basename "$wf")"
+      [ "$name" = ".gitkeep" ] && continue
+      # Remove trailing slash to copy the directory itself, not just contents
+      cp -r "${wf%/}" "$tmpdir/custom/"
+    done
+  else
+    mkdir -p "$tmpdir/custom"
+  fi
+
+  # Save enabled workflows list
+  : > "$tmpdir/enabled-workflows.txt"
+  for link in "$ENABLED_DIR"/*/; do
+    [ -d "$link" ] || continue
+    local name="$(basename "$link")"
+    [ "$name" = ".gitkeep" ] && continue
+    echo "$name" >> "$tmpdir/enabled-workflows.txt"
+  done
+
+  # Create archive
+  tar -czf "$BACKUP_DIR/$filename" -C "$tmpdir" .
+  rm -rf "$tmpdir"
+
+  # Count what we backed up
+  local custom_count=0
+  for wf in "$CUSTOM_DIR"/*/; do
+    [ -d "$wf" ] || continue
+    [ "$(basename "$wf")" = ".gitkeep" ] && continue
+    ((custom_count++)) || true
+  done
+
+  local enabled_count=0
+  for link in "$ENABLED_DIR"/*/; do
+    [ -d "$link" ] || continue
+    [ "$(basename "$link")" = ".gitkeep" ] && continue
+    ((enabled_count++)) || true
+  done
+
+  echo ""
+  echo "  Backup created"
+  echo ""
+  echo "    Custom workflows: $custom_count"
+  echo "    Enabled workflows: $enabled_count"
+  echo ""
+  echo "    $BACKUP_DIR/$filename"
+  echo ""
+}
+
+cmd_restore() {
+  local file="${1:-}"
+
+  # List available backups if none specified
+  if [ -z "$file" ]; then
+    if [ ! -d "$BACKUP_DIR" ] || [ -z "$(ls -A "$BACKUP_DIR" 2>/dev/null)" ]; then
+      echo ""
+      echo "  No backups found in $BACKUP_DIR"
+      echo "  Run 'clawflows backup' to create one."
+      echo ""
+      return 1
+    fi
+
+    echo ""
+    echo "  Available backups:"
+    echo ""
+    local i=1
+    local backups=()
+    # Sort newest first (reverse alphabetical since filenames have timestamps)
+    for f in $(ls -r "$BACKUP_DIR"/*.tar.gz 2>/dev/null); do
+      [ -f "$f" ] || continue
+      backups+=("$f")
+      local name="$(basename "$f")"
+      if [ $i -eq 1 ]; then
+        echo "    $i. $name (latest)"
+      else
+        echo "    $i. $name"
+      fi
+      ((i++))
+    done
+
+    if [ ${#backups[@]} -eq 0 ]; then
+      echo "  No backups found."
+      echo ""
+      return 1
+    fi
+
+    echo ""
+    printf "  Restore which backup? [1]: "
+    read -r choice
+    choice="${choice:-1}"
+
+    if [[ ! "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt ${#backups[@]} ]; then
+      echo "  Cancelled."
+      return 1
+    fi
+
+    file="${backups[$((choice-1))]}"
+  fi
+
+  # Handle "latest"
+  if [ "$file" = "latest" ]; then
+    file="$(ls -r "$BACKUP_DIR"/*.tar.gz 2>/dev/null | head -1)"
+    [ -n "$file" ] || die "no backups found"
+  fi
+
+  # Resolve relative path
+  if [ ! -f "$file" ] && [ -f "$BACKUP_DIR/$file" ]; then
+    file="$BACKUP_DIR/$file"
+  fi
+
+  [ -f "$file" ] || die "backup not found: $file"
+
+  echo ""
+  echo "  Restoring from $(basename "$file")..."
+
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  tar -xzf "$file" -C "$tmpdir"
+
+  # Restore custom workflows
+  local restored=0
+  local skipped=0
+  if [ -d "$tmpdir/custom" ]; then
+    for wf in "$tmpdir/custom"/*/; do
+      [ -d "$wf" ] || continue
+      local name="$(basename "$wf")"
+      [ "$name" = ".gitkeep" ] && continue
+
+      # Validate workflow name to prevent path traversal
+      # Check for newlines first (same logic as validate_workflow_name)
+      case "$name" in
+        *$'\n'*)
+          echo "  Warning: skipping invalid workflow name in backup: '$name' (contains newline)"
+          continue
+          ;;
+      esac
+      
+      if ! printf '%s' "$name" | grep -qE '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$'; then
+        echo "  Warning: skipping invalid workflow name in backup: '$name'"
+        continue
+      fi
+
+      if [ -d "$CUSTOM_DIR/$name" ]; then
+        ((skipped++)) || true
+      else
+        # Remove trailing slash to copy the directory itself, not just contents
+        cp -r "${wf%/}" "$CUSTOM_DIR/"
+        ((restored++)) || true
+      fi
+    done
+  fi
+
+  # Re-enable workflows
+  local enabled=0
+  if [ -f "$tmpdir/enabled-workflows.txt" ]; then
+    while IFS= read -r name || [ -n "$name" ]; do
+      [ -z "$name" ] && continue
+      
+      # Validate workflow name to prevent path traversal
+      # Check for newlines first (same logic as validate_workflow_name)
+      case "$name" in
+        *$'\n'*)
+          echo "  Warning: skipping invalid workflow name in enabled list: '$name' (contains newline)"
+          continue
+          ;;
+      esac
+      
+      if ! printf '%s' "$name" | grep -qE '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$'; then
+        echo "  Warning: skipping invalid workflow name in enabled list: '$name'"
+        continue
+      fi
+      
+      if [ -L "$ENABLED_DIR/$name" ] || [ -d "$ENABLED_DIR/$name" ]; then
+        continue  # already enabled
+      fi
+      local source_dir
+      source_dir="$(_find_workflow "$name")"
+      if [ -n "$source_dir" ]; then
+        ln -s "$source_dir" "$ENABLED_DIR/$name"
+        ((enabled++)) || true
+      fi
+    done < "$tmpdir/enabled-workflows.txt"
+  fi
+
+  rm -rf "$tmpdir"
+
+  # Sync AGENTS.md if we enabled anything
+  if [ $enabled -gt 0 ]; then
+    cmd_sync >/dev/null 2>&1 || true
+  fi
+
+  echo ""
+  echo "  Restored $restored custom workflow(s)"
+  [ $skipped -gt 0 ] && echo "  Skipped $skipped (already exist)"
+  echo "  Enabled $enabled workflow(s)"
+  echo ""
+}
+
+cmd_validate() {
+  local name="$1"
+  validate_workflow_name "$name"
+  local wf_dir wf_file errors=0
+
+  # Find the workflow
+  wf_dir="$(_find_workflow "$name")"
+  [ -n "$wf_dir" ] || die "workflow '$name' not found"
+
+  wf_file="$wf_dir/WORKFLOW.md"
+  [ -f "$wf_file" ] || die "WORKFLOW.md not found at $wf_file"
+
+  echo ""
+  echo "  Validating $name..."
+  echo ""
+
+  # Check frontmatter exists
+  if ! head -1 "$wf_file" | grep -q '^---$'; then
+    echo "  ✗ Missing frontmatter (file must start with ---)"
+    errors=1
+  fi
+
+  # Check required fields
+  local field_name field_emoji field_desc
+  field_name="$(get_field "$wf_file" name)"
+  field_emoji="$(get_field "$wf_file" emoji)"
+  field_desc="$(get_field "$wf_file" description)"
+
+  if [ -z "$field_name" ]; then
+    echo "  ✗ Missing required field: name"
+    errors=1
+  else
+    echo "  ✓ name: $field_name"
+  fi
+
+  if [ -z "$field_emoji" ]; then
+    echo "  ✗ Missing required field: emoji"
+    errors=1
+  else
+    echo "  ✓ emoji: $field_emoji"
+  fi
+
+  if [ -z "$field_desc" ]; then
+    echo "  ✗ Missing required field: description"
+    errors=1
+  else
+    echo "  ✓ description: $field_desc"
+  fi
+
+  echo ""
+
+  if [ $errors -eq 0 ]; then
+    echo "  ✓ Workflow is valid!"
+    echo ""
+    return 0
+  else
+    echo "  ✗ Validation failed"
+    echo ""
+    return 1
+  fi
+}
+
+cmd_submit() {
+  local name="$1"
+  validate_workflow_name "$name"
+
+  # Check if workflow exists in custom/
+  if [ ! -d "$CUSTOM_DIR/$name" ]; then
+    if [ -d "$COMMUNITY_DIR/$name" ]; then
+      die "workflow '$name' is already a community workflow"
+    fi
+    die "workflow '$name' not found in custom/. Create one with: clawflows create"
+  fi
+
+  # Validate before submitting
+  if ! cmd_validate "$name"; then
+    die "fix validation errors before submitting"
+  fi
+
+  local source_dir="$CUSTOM_DIR/$name"
+  local target_dir="$SUBMISSIONS_DIR/$name"
+
+  # Check if already submitted
+  if [ -d "$target_dir" ]; then
+    die "workflow '$name' has already been submitted. Check $target_dir"
+  fi
+
+  # Copy to submissions
+  mkdir -p "$SUBMISSIONS_DIR"
+  cp -r "$source_dir" "$target_dir"
+
+  echo ""
+  echo "  Workflow copied to community-submissions/"
+  echo ""
+
+  # ── Auto-submit via gh CLI ──────────────────────────────────────────────
+  # Check for gh CLI
+  if ! command -v gh &>/dev/null; then
+    echo "  ⚠️  gh CLI not found — install it for automatic PR submission:"
+    echo "     brew install gh && gh auth login"
+    echo ""
+    echo "  Manual steps:"
+    echo "  ─────────────────────────────────────────"
+    echo "  1. Fork this repo: https://github.com/nikilster/clawflows/fork"
+    echo "  2. git add community-submissions/$name"
+    echo "     git commit -m \"Add $name workflow\""
+    echo "     git push <your-fork-url> main"
+    echo "  3. Open a PR: https://github.com/nikilster/clawflows/compare"
+    echo ""
+    return
+  fi
+
+  # Check gh auth
+  if ! gh auth status &>/dev/null; then
+    echo "  ⚠️  gh CLI not authenticated. Run: gh auth login"
+    return
+  fi
+
+  # Get the upstream repo (owner/name) from origin
+  local origin_url
+  origin_url="$(git -C "$CLAWFLOWS_DIR" remote get-url origin 2>/dev/null || true)"
+  local upstream_repo=""
+  if [[ "$origin_url" =~ github\.com[:/]([^/]+/[^/.]+)(\.git)?$ ]]; then
+    upstream_repo="${BASH_REMATCH[1]}"
+  fi
+  if [ -z "$upstream_repo" ]; then
+    echo "  ⚠️  Could not detect upstream repo from origin URL."
+    echo "  Submit manually: https://github.com/nikilster/clawflows/compare"
+    return
+  fi
+
+  # Get current gh user
+  local gh_user
+  gh_user="$(gh api user --jq '.login' 2>/dev/null || true)"
+  if [ -z "$gh_user" ]; then
+    echo "  ⚠️  Could not detect GitHub username. Run: gh auth login"
+    return
+  fi
+
+  local upstream_owner="${upstream_repo%%/*}"
+  local repo_name="${upstream_repo##*/}"
+
+  # Skip fork if user owns the upstream repo
+  local fork_url=""
+  if [ "$gh_user" = "$upstream_owner" ]; then
+    fork_url="https://github.com/$upstream_repo.git"
+    echo "  You own the upstream repo — pushing directly."
+  else
+    # Check if a proper fork already exists
+    local is_fork
+    is_fork="$(gh repo view "$gh_user/$repo_name" --json isFork --jq '.isFork' 2>/dev/null || echo "none")"
+
+    if [ "$is_fork" = "true" ]; then
+      echo "  Fork found: $gh_user/$repo_name"
+    else
+      # Either doesn't exist, is a redirect, or is a non-fork repo with the same name
+      echo "  Creating fork..."
+      if ! gh repo fork "$upstream_repo" --clone=false 2>/dev/null; then
+        die "could not create fork. If $gh_user/$repo_name already exists as a non-fork repo, rename or delete it first."
+      fi
+      echo "  Fork created: $gh_user/$repo_name"
+    fi
+    fork_url="https://github.com/$gh_user/$repo_name.git"
+
+    # Sync fork with upstream so branches are based on latest
+    echo "  Syncing fork with upstream..."
+    gh repo sync "$gh_user/$repo_name" --source "$upstream_repo" 2>/dev/null || true
+  fi
+
+  # Create a branch, commit, push
+  local branch="submit/$name"
+  local prev_branch
+  prev_branch="$(git -C "$CLAWFLOWS_DIR" rev-parse --abbrev-ref HEAD)"
+
+  echo "  Creating branch $branch..."
+  git -C "$CLAWFLOWS_DIR" checkout -b "$branch" 2>/dev/null || git -C "$CLAWFLOWS_DIR" checkout "$branch" 2>/dev/null
+
+  git -C "$CLAWFLOWS_DIR" add "community-submissions/$name"
+  git -C "$CLAWFLOWS_DIR" commit -m "Add $name workflow" --quiet
+
+  echo "  Pushing to fork..."
+  git -C "$CLAWFLOWS_DIR" push "$fork_url" "$branch" --quiet 2>/dev/null
+
+  # Open PR
+  echo "  Opening pull request..."
+  local pr_url
+  if [ "$gh_user" = "$upstream_owner" ]; then
+    pr_url="$(gh pr create --repo "$upstream_repo" \
+      --head "$branch" \
+      --title "Add $name workflow" \
+      --body "## Workflow Submission
+
+**Workflow name:** $name
+
+**What does it do?**
+$(get_field "$target_dir/WORKFLOW.md" description)
+
+Submitted via \`clawflows submit\`." 2>/dev/null || true)"
+  else
+    pr_url="$(gh pr create --repo "$upstream_repo" \
+      --head "$gh_user:$branch" \
+      --title "Add $name workflow" \
+      --body "## Workflow Submission
+
+**Workflow name:** $name
+
+**What does it do?**
+$(get_field "$target_dir/WORKFLOW.md" description)
+
+Submitted via \`clawflows submit\`." 2>/dev/null || true)"
+  fi
+
+  # Switch back to previous branch
+  git -C "$CLAWFLOWS_DIR" checkout "$prev_branch" --quiet 2>/dev/null
+
+  echo ""
+  if [ -n "$pr_url" ]; then
+    echo "  ✅ Pull request opened!"
+    echo "  $pr_url"
+  else
+    echo "  ⚠️  Could not open PR automatically."
+    echo "  Branch pushed — open a PR manually at:"
+    echo "  https://github.com/$upstream_repo/compare/$branch"
+  fi
+  echo ""
+  echo "  Thanks for contributing! 🍌"
+  echo ""
+}
+
+cmd_share() {
+  local name="${1:-}"
+  local copy_flag="${2:-}"
+
+  [ -n "$name" ] || die "usage: clawflows share <name>"
+
+  # Handle --copy as first or second arg BEFORE validation
+  if [ "$name" = "--copy" ]; then
+    die "usage: clawflows share <name> [--copy]"
+  fi
+
+  validate_workflow_name "$name"
+
+  local source_dir
+  source_dir="$(_find_workflow "$name")"
+  [ -n "$source_dir" ] || die "workflow '$name' not found"
+
+  local wf_file="$source_dir/WORKFLOW.md"
+  [ -f "$wf_file" ] || die "WORKFLOW.md not found at $wf_file"
+
+  local emoji desc
+  emoji="$(get_field "$wf_file" emoji)"
+  desc="$(get_field "$wf_file" description)"
+
+  local share_text="${emoji:+$emoji }$name
+${desc:+$desc
+
+}Get it: curl -fsSL https://raw.githubusercontent.com/nikilster/clawflows/main/system/install.sh | bash && clawflows enable $name"
+
+  if [ "$copy_flag" = "--copy" ]; then
+    if command -v pbcopy >/dev/null 2>&1; then
+      printf '%s' "$share_text" | pbcopy
+      echo "Copied to clipboard!"
+    else
+      echo "$share_text"
+      echo ""
+      echo "(pbcopy not available — text printed above)"
+    fi
+  else
+    echo "$share_text"
+  fi
+}
+
+cmd_import() {
+  local url="${1:-}"
+
+  [ -n "$url" ] || die "usage: clawflows import <url>"
+
+  # Validate HTTPS
+  case "$url" in
+    https://*) ;;
+    http://*)  die "only HTTPS URLs are supported (got HTTP)" ;;
+    *)         die "invalid URL: $url (must start with https://)" ;;
+  esac
+
+  # Normalize GitHub blob URLs to raw
+  # https://github.com/user/repo/blob/branch/path -> https://raw.githubusercontent.com/user/repo/branch/path
+  local raw_url="$url"
+  if echo "$raw_url" | grep -q '^https://github\.com/.*/blob/'; then
+    raw_url="$(echo "$raw_url" | sed 's|^https://github\.com/\([^/]*/[^/]*\)/blob/|https://raw.githubusercontent.com/\1/|')"
+  fi
+
+  # Normalize gist URLs to raw
+  # https://gist.github.com/user/id -> https://gist.githubusercontent.com/user/id/raw
+  if echo "$raw_url" | grep -q '^https://gist\.github\.com/'; then
+    raw_url="$(echo "$raw_url" | sed 's|^https://gist\.github\.com/|https://gist.githubusercontent.com/|')"
+    # Append /raw if not already present
+    case "$raw_url" in
+      */raw|*/raw/) ;;
+      *) raw_url="${raw_url}/raw" ;;
+    esac
+  fi
+
+  # Download to temp file
+  local tmpfile
+  tmpfile="$(mktemp)"
+  trap "rm -f '$tmpfile'" EXIT
+
+  if ! curl -fsSL "$raw_url" -o "$tmpfile" 2>/dev/null; then
+    rm -f "$tmpfile"
+    die "failed to download from $raw_url"
+  fi
+
+  # Validate frontmatter
+  local wf_name wf_emoji wf_desc
+  wf_name="$(get_field "$tmpfile" name)"
+  wf_emoji="$(get_field "$tmpfile" emoji)"
+  wf_desc="$(get_field "$tmpfile" description)"
+
+  [ -n "$wf_name" ] || { rm -f "$tmpfile"; die "downloaded file is missing required 'name' field in frontmatter"; }
+  [ -n "$wf_desc" ] || { rm -f "$tmpfile"; die "downloaded file is missing required 'description' field in frontmatter"; }
+
+  # Show what was downloaded and warn about external source
+  echo ""
+  echo "  ${wf_emoji:+$wf_emoji }$wf_name"
+  [ -n "$wf_desc" ] && echo "  $wf_desc"
+  echo ""
+  echo "  ! Downloaded from: $url"
+  echo "  ! Review workflows before enabling — they run with your agent's permissions."
+  echo ""
+  printf "  Save this workflow? [y/N] "
+  read -r save_confirm
+  if [ "$save_confirm" != "y" ] && [ "$save_confirm" != "Y" ]; then
+    echo "  Cancelled."
+    rm -f "$tmpfile"
+    return
+  fi
+
+  # Check for conflicts
+  local dest_dir="$CUSTOM_DIR/$wf_name"
+  if [ -d "$dest_dir" ]; then
+    printf "  workflow '$wf_name' already exists in custom/. Overwrite? [y/N] "
+    read -r confirm
+    if [ "$confirm" != "y" ] && [ "$confirm" != "Y" ]; then
+      echo "  Cancelled."
+      rm -f "$tmpfile"
+      return
+    fi
+  fi
+
+  # Save to custom/
+  mkdir -p "$dest_dir"
+  cp "$tmpfile" "$dest_dir/WORKFLOW.md"
+  rm -f "$tmpfile"
+  trap - EXIT
+
+  echo "  Saved to custom/$wf_name"
+
+  # Offer to enable
+  printf "  Enable this workflow? [Y/n] "
+  read -r enable_confirm
+  if [ "$enable_confirm" != "n" ] && [ "$enable_confirm" != "N" ]; then
+    cmd_enable "$wf_name"
+  else
+    echo ""
+    echo "  Enable later with: clawflows enable $wf_name"
+    echo ""
+  fi
+}
+
+cmd_run() {
+  local name="$1"
+  shift
+  local input=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --input) shift; input="$1"; shift ;;
+      *) shift ;;
+    esac
+  done
+  validate_workflow_name "$name"
+  local wf_file
+
+  # Find the workflow
+  if [ -L "$ENABLED_DIR/$name" ] || [ -d "$ENABLED_DIR/$name" ]; then
+    wf_file="$ENABLED_DIR/$name/WORKFLOW.md"
+  elif [ -d "$CUSTOM_DIR/$name" ]; then
+    # Auto-enable if in custom but not enabled
+    echo "Enabling $name..."
+    cmd_enable "$name"
+    wf_file="$ENABLED_DIR/$name/WORKFLOW.md"
+  elif [ -d "$COMMUNITY_DIR/$name" ]; then
+    # Auto-enable if in community but not enabled
+    echo "Enabling $name..."
+    cmd_enable "$name"
+    wf_file="$ENABLED_DIR/$name/WORKFLOW.md"
+  else
+    die "workflow '$name' not found"
+  fi
+
+  [ -f "$wf_file" ] || die "WORKFLOW.md not found at $wf_file"
+
+  # Set up run log file
+  local today time_now run_dir run_file
+  today="$(date +%Y-%m-%d)"
+  time_now="$(date +%H:%M)"
+  run_dir="$CLAWFLOWS_DIR/system/runs/$today/$name"
+  run_file="$run_dir/$time_now"
+  mkdir -p "$run_dir"
+
+  # Run via openclaw if available
+  local oc
+  oc="$(_find_openclaw)"
+  if [ -n "$oc" ]; then
+    echo "Running $name — check your chat with your agent for results."
+    echo ""
+    local cf_agent
+    cf_agent="${CLAWFLOWS_OPENCLAW_AGENT:-main}"
+    local prompt="Run the $name workflow by following $wf_file"
+    if [ -n "$input" ]; then
+      prompt="$prompt
+
+The user's message that triggered this workflow:
+$input"
+    fi
+    "$oc" agent --agent "$cf_agent" -m "$prompt" | tee "$run_file"
+  else
+    echo ""
+    echo "  ✓ Workflow ready: $name"
+    echo ""
+    echo "  To run it, tell your agent:"
+    echo ""
+    echo "    Run $name"
+    echo ""
+    touch "$run_file"
+  fi
+}
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+
+cmd_logs() {
+  local filter_name="${1:-}"
+  [ -n "$filter_name" ] && validate_workflow_name "$filter_name"
+  local filter_date="${2:-}"
+  local runs_dir="$CLAWFLOWS_DIR/system/runs"
+
+  if [ ! -d "$runs_dir" ]; then
+    echo "No runs yet."
+    return
+  fi
+
+  local count=0
+  local max=20
+
+  # Walk date directories newest-first
+  for date_dir in $(ls -1r "$runs_dir" 2>/dev/null); do
+    case "$date_dir" in
+      [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+      *) continue ;;
+    esac
+    [ -d "$runs_dir/$date_dir" ] || continue
+
+    # Filter by date if specified
+    if [ -n "$filter_date" ] && [ "$date_dir" != "$filter_date" ]; then
+      continue
+    fi
+
+    # Collect time entries for this date, then sort newest-first
+    local entries=""
+    for wf_dir in "$runs_dir/$date_dir"/*/; do
+      [ -d "$wf_dir" ] || continue
+      local wf_name
+      wf_name="$(basename "$wf_dir")"
+
+      # Filter by name if specified
+      if [ -n "$filter_name" ] && [ "$wf_name" != "$filter_name" ]; then
+        continue
+      fi
+
+      for time_file in "$wf_dir"*; do
+        [ -e "$time_file" ] || continue
+        local time_name
+        time_name="$(basename "$time_file")"
+        entries="${entries}${time_name}|${wf_name}|${time_file}
+"
+      done
+    done
+
+    # Sort entries by time descending
+    local sorted
+    sorted="$(echo "$entries" | sort -r)"
+
+    local IFS_OLD="$IFS"
+    IFS=$'\n'
+    for entry in $sorted; do
+      [ -n "$entry" ] || continue
+      local t_name w_name t_file
+      t_name="$(echo "$entry" | cut -d'|' -f1)"
+      w_name="$(echo "$entry" | cut -d'|' -f2)"
+      t_file="$(echo "$entry" | cut -d'|' -f3)"
+
+      # Look up emoji
+      local emoji=""
+      local source_dir
+      source_dir="$(_find_workflow "$w_name" 2>/dev/null || true)"
+      if [ -n "$source_dir" ] && [ -f "$source_dir/WORKFLOW.md" ]; then
+        emoji="$(get_field "$source_dir/WORKFLOW.md" emoji)"
+      fi
+      emoji="${emoji:-📄}"
+
+      echo "─── $date_dir $t_name $emoji $w_name ───"
+
+      # Show log content or placeholder
+      if [ -s "$t_file" ]; then
+        cat "$t_file"
+      else
+        echo "(no log recorded)"
+      fi
+      echo ""
+
+      count=$((count + 1))
+      if [ "$count" -ge "$max" ]; then
+        IFS="$IFS_OLD"
+        return
+      fi
+    done
+    IFS="$IFS_OLD"
+  done
+
+  if [ "$count" -eq 0 ]; then
+    if [ -n "$filter_name" ]; then
+      echo "No runs found for '$filter_name'."
+    else
+      echo "No runs yet."
+    fi
+  fi
+}
+
+# ── Dashboard ────────────────────────────────────────────────────────────────
+
+# Build JSON array of all workflows (single awk pass for speed)
+_build_dashboard_json() {
+  # Collect all workflow files with metadata: source|enabled|filepath
+  local manifest=""
+  local seen_names=""
+
+  # Custom workflows first
+  for dir in "$CUSTOM_DIR"/*/; do
+    [ -d "$dir" ] || continue
+    local name
+    name="$(basename "$dir")"
+    [ "$name" = ".gitkeep" ] && continue
+    [ -f "$dir/WORKFLOW.md" ] || continue
+    seen_names="$seen_names $name "
+
+    local enabled="false"
+    if [ -L "$ENABLED_DIR/$name" ] || [ -d "$ENABLED_DIR/$name" ]; then
+      enabled="true"
+    fi
+    manifest="$manifest
+custom|$enabled|${dir%/}/WORKFLOW.md"
+  done
+
+  # Community workflows (skip overridden by custom)
+  for dir in "$COMMUNITY_DIR"/*/; do
+    [ -d "$dir" ] || continue
+    local name
+    name="$(basename "$dir")"
+    [ -f "$dir/WORKFLOW.md" ] || continue
+    case "$seen_names" in
+      *" $name "*) continue ;;
+    esac
+
+    local enabled="false"
+    if [ -L "$ENABLED_DIR/$name" ] || [ -d "$ENABLED_DIR/$name" ]; then
+      enabled="true"
+    fi
+    manifest="$manifest
+community|$enabled|${dir%/}/WORKFLOW.md"
+  done
+
+  # No workflows? Fast path
+  if [ -z "$manifest" ]; then
+    printf '[]'
+    return
+  fi
+
+  # Single awk reads all files and outputs the full JSON array
+  printf '%s\n' "$manifest" | awk '
+    function json_esc(s,   i, c, out) {
+      out = ""
+      for (i = 1; i <= length(s); i++) {
+        c = substr(s, i, 1)
+        if (c == "\\") out = out "\\\\"
+        else if (c == "\"") out = out "\\\""
+        else if (c == "\t") out = out "\\t"
+        else out = out c
+      }
+      return out
+    }
+
+    BEGIN { first = 1; printf "[" }
+
+    /^$/ { next }
+
+    {
+      # Parse manifest line: source|enabled|filepath
+      n = split($0, parts, "|")
+      src = parts[1]; ena = parts[2]; fp = parts[3]
+
+      # Derive name from path: .../name/WORKFLOW.md
+      gsub(/\/WORKFLOW\.md$/, "", fp)
+      name = fp; sub(/.*\//, "", name)
+      fp = fp "/WORKFLOW.md"
+
+      emoji = ""; desc = ""; sched = ""; author = ""; content = ""
+      in_fm = 0; past_fm = 0
+      while ((getline line < fp) > 0) {
+        if (line == "---") { in_fm++; if (in_fm >= 2) past_fm = 1; continue }
+        if (in_fm == 1 && !past_fm) {
+          if (line ~ /^emoji:/) { val = line; sub(/^emoji:[ ]*/, "", val); gsub(/^["'"'"']|["'"'"']$/, "", val); emoji = val }
+          else if (line ~ /^description:/) { val = line; sub(/^description:[ ]*/, "", val); gsub(/^["'"'"']|["'"'"']$/, "", val); desc = val }
+          else if (line ~ /^schedule:/) { val = line; sub(/^schedule:[ ]*/, "", val); gsub(/^["'"'"']|["'"'"']$/, "", val); sched = val }
+          else if (line ~ /^author:/) { val = line; sub(/^author:[ ]*/, "", val); gsub(/^["'"'"']|["'"'"']$/, "", val); author = val }
+        }
+        if (past_fm) {
+          if (content != "") content = content "\\n" json_esc(line)
+          else content = json_esc(line)
+        }
+      }
+      close(fp)
+
+      if (!first) printf ","
+      printf "{\"name\":\"%s\",\"emoji\":\"%s\",\"description\":\"%s\",\"schedule\":\"%s\",\"author\":\"%s\",\"source\":\"%s\",\"enabled\":%s,\"content\":\"%s\"}", \
+        json_esc(name), emoji, json_esc(desc), json_esc(sched), json_esc(author), src, ena, content
+      first = 0
+    }
+
+    END { printf "]" }
+  '
+}
+
+_build_runs_json() {
+  local runs_dir="$CLAWFLOWS_DIR/system/runs"
+
+  # Fast path: no runs directory
+  if [ ! -d "$runs_dir" ]; then
+    printf '[]'
+    return
+  fi
+
+  local first=true
+  printf '['
+
+  # Walk date directories newest-first
+  for date_dir in $(ls -1r "$runs_dir" 2>/dev/null); do
+    # Validate YYYY-MM-DD format
+    case "$date_dir" in
+      [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+      *) continue ;;
+    esac
+    [ -d "$runs_dir/$date_dir" ] || continue
+
+    # Walk workflow directories
+    for wf_dir in "$runs_dir/$date_dir"/*/; do
+      [ -d "$wf_dir" ] || continue
+      local wf_name
+      wf_name="$(basename "$wf_dir")"
+
+      # Walk time files
+      for time_file in "$wf_dir"*; do
+        [ -e "$time_file" ] || continue
+        local time_name
+        time_name="$(basename "$time_file")"
+
+        # Read log content if file is non-empty
+        local log_content=""
+        if [ -s "$time_file" ]; then
+          log_content="$(cat "$time_file")"
+          # Escape for JSON: backslashes, quotes, newlines, tabs
+          log_content="$(printf '%s' "$log_content" | sed 's/\\/\\\\/g; s/"/\\"/g; s/	/\\t/g' | awk '{printf "%s\\n", $0}' | sed 's/\\n$//')"
+        fi
+
+        if $first; then
+          first=false
+        else
+          printf ','
+        fi
+        printf '{"date":"%s","workflow":"%s","time":"%s","log":"%s"}' "$date_dir" "$wf_name" "$time_name" "$log_content"
+      done
+    done
+  done
+
+  printf ']'
+}
+
+_dashboard_state_file() {
+  echo "$CLAWFLOWS_DIR/system/.dashboard-state"
+}
+
+_dashboard_is_running() {
+  local state_file
+  state_file="$(_dashboard_state_file)"
+  [ -f "$state_file" ] || return 1
+  local pid
+  pid="$(head -1 "$state_file")"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+_dashboard_stop() {
+  local state_file
+  state_file="$(_dashboard_state_file)"
+  if [ -f "$state_file" ]; then
+    local pid
+    pid="$(head -1 "$state_file")"
+    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+      kill "$pid" 2>/dev/null || true
+      echo "Dashboard stopped"
+    else
+      echo "Dashboard was not running"
+    fi
+    rm -f "$state_file"
+  else
+    echo "Dashboard is not running"
+  fi
+}
+
+cmd_dashboard() {
+  local flag="${1:-}"
+
+  # --json flag: output workflow JSON to stdout (used by server.js)
+  if [ "$flag" = "--json" ]; then
+    _build_dashboard_json
+    return
+  fi
+
+  # --runs-json flag: output run history JSON to stdout (used by server.js)
+  if [ "$flag" = "--runs-json" ]; then
+    _build_runs_json
+    return
+  fi
+
+  # stop subcommand
+  if [ "$flag" = "stop" ]; then
+    _dashboard_stop
+    return
+  fi
+
+  # status subcommand
+  if [ "$flag" = "status" ]; then
+    if _dashboard_is_running; then
+      local url
+      url="$(tail -1 "$(_dashboard_state_file)")"
+      echo "Dashboard running at $url"
+    else
+      echo "Dashboard is not running"
+      rm -f "$(_dashboard_state_file)"
+    fi
+    return
+  fi
+
+  # If already running, just open the browser
+  if _dashboard_is_running; then
+    local url
+    url="$(tail -1 "$(_dashboard_state_file)")"
+    echo "Dashboard already running at $url"
+    if [ -z "${DASHBOARD_NO_OPEN:-}" ]; then
+      open "$url" 2>/dev/null || true
+    fi
+    return
+  fi
+
+  local template_dir="$CLAWFLOWS_DIR/system/dashboard"
+  local template="$template_dir/template.html"
+  local server="$template_dir/server.js"
+
+  [ -f "$template" ] || die "dashboard template not found at $template"
+  [ -f "$server" ] || die "dashboard server not found at $server"
+  command -v node >/dev/null 2>&1 || die "node is required for the dashboard (install Node.js)"
+
+  local port="${DASHBOARD_PORT:-0}"
+  local cli_path
+  cli_path="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+  # If this script is a symlink, resolve to the real path
+  if [ -L "$0" ]; then
+    cli_path="$(readlink "$0")"
+  fi
+
+  # Use a FIFO to read the server's URL from its first stdout line
+  local fifo
+  fifo="$(mktemp -d)/dashboard-fifo"
+  mkfifo "$fifo"
+
+  # Start Node server in background, detached from terminal
+  nohup node "$server" "$port" "$cli_path" "$template" > "$fifo" 2>/dev/null &
+  local server_pid=$!
+  disown "$server_pid" 2>/dev/null || true
+
+  # Read the URL from the first line
+  local url
+  read -r url < "$fifo"
+
+  # Keep draining the FIFO so the server doesn't block, then clean up
+  (cat "$fifo" >/dev/null; rm -f "$fifo"; rmdir "$(dirname "$fifo")" 2>/dev/null) &
+  disown 2>/dev/null || true
+
+  # Save state (PID on line 1, URL on line 2)
+  local state_file
+  state_file="$(_dashboard_state_file)"
+  printf '%s\n%s\n' "$server_pid" "$url" > "$state_file"
+
+  echo "Dashboard running at $url"
+  echo "Stop with: clawflows dashboard stop"
+  echo ""
+
+  # Open in browser (skip if DASHBOARD_NO_OPEN is set, e.g. in tests)
+  if [ -z "${DASHBOARD_NO_OPEN:-}" ]; then
+    open "$url" 2>/dev/null || true
+  fi
+}
+
+# ── Main ────────────────────────────────────────────────────────────────────
+
+[ $# -ge 1 ] || { cmd_help; exit 0; }
+
+case "$1" in
+  list)      cmd_list "${2:-all}" ;;
+  create)    cmd_create "${2:-}" "${3:-}" ;;
+  run)       [ $# -ge 2 ] || die "usage: clawflows run <name> [--input <text>]"; shift; cmd_run "$@" ;;
+  logs)      cmd_logs "${2:-}" "${3:-}" ;;
+  enable)    [ $# -ge 2 ] || die "usage: clawflows enable <name>"; cmd_enable "$2" ;;
+  disable)   [ $# -ge 2 ] || die "usage: clawflows disable <name>"; cmd_disable "$2" ;;
+  edit)      [ $# -ge 2 ] || die "usage: clawflows edit <name>"; cmd_edit "$2" ;;
+  open)      [ $# -ge 2 ] || die "usage: clawflows open <name>"; cmd_open "$2" ;;
+  validate)  [ $# -ge 2 ] || die "usage: clawflows validate <name>"; cmd_validate "$2" ;;
+  submit)    [ $# -ge 2 ] || die "usage: clawflows submit <name>"; cmd_submit "$2" ;;
+  share)     [ $# -ge 2 ] || die "usage: clawflows share <name>"; cmd_share "$2" "${3:-}" ;;
+  import)    [ $# -ge 2 ] || die "usage: clawflows import <url>"; cmd_import "$2" ;;
+  backup)    cmd_backup "${2:-}" ;;
+  restore)   cmd_restore "${2:-}" ;;
+  update)    cmd_update ;;
+  dashboard) cmd_dashboard "${2:-}" ;;
+  uninstall) cmd_uninstall ;;
+  sync-agent) cmd_sync ;;
+  doctor)    cmd_doctor ;;
+  help|--help|-h) cmd_help ;;
+  *)         cmd_help ;;
+esac

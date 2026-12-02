@@ -1,0 +1,49 @@
+---
+schema_version: 1
+name: signal-scan
+emoji: 🎯
+description: autoresearch 챔피언 전략 기반 실시간 신호 스캔 — 평일 09:30/11:30/14:00
+schedule: 평일 09:30, 11:30, 14:00 KST
+category: signals
+author: alpha-system
+inputs: [champion_params, universe_quotes, min_votes_config]
+outputs: [signal_scan_markdown]
+decision_gate: true
+decision_question: 이 신호 후보 중 예약 매매로 등록할 것이 있는가? (등록은 사용자가 앱에서 직접 누른다)
+when_not_to_run: 장 마감 후·휴장일에는 스캔하지 않는다. 챔피언 전략이 없거나 유니버스 시세가 결손이면 신호를 만들지 않는다. 이 출력은 추천이 아니라 검토 후보이며, 예약 매매 등록은 사용자가 직접 눌러야 실행된다.
+---
+
+# 신호 스캔 (Signal Scan)
+
+autoresearch 모듈의 현재 챔피언 전략을 사용해 신호 후보를 스캔.
+**합법성: 실거래는 사용자 사전 동의 기반 ScheduledStrategy 통해서만.**
+
+## 동작
+
+1. autoresearch.get_champion() 으로 현재 챔피언 파라미터 로드
+2. 활성 종목 유니버스 (KOSPI50 + BTC/ETH/SOL) 에 대해 백테스트 엔진의 on_bar 시뮬레이션 1바
+3. bull_votes >= MIN_VOTES 또는 bear_votes >= MIN_VOTES 인 종목만 추출
+4. 각 신호에 대해:
+   - 종목명/코드
+   - 신호 방향 (롱/숏)
+   - 투표 점수 (예: 5/6)
+   - 진입가 후보 + ATR 기반 손절가
+   - 신호 강도 등급 (A/B/C)
+
+## 출력 형식
+
+```markdown
+## 🎯 신호 스캔 — 11:30 KST
+
+**롱 후보** (5건)
+- 삼성전자 005930 — 5/6 vote · 진입 ~74,500 · 손절 ~73,200 · A등급
+- ...
+
+**숏 후보** (2건)
+- ...
+```
+
+## 제약
+
+- 신호만 추천. 사용자가 모바일 앱에서 명시적으로 "예약 매매 등록" 버튼 눌러야 실행.
+- 동일 종목 30분 이내 중복 신호 제거.

@@ -1,0 +1,339 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── 기본 리셋 ─────────────────────────────────────── */
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  background-color: #1e1e1e;
+  color: #ffffff;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+
+/* ── 섹션 테마 변수 ────────────────────────────────── */
+
+/* 주식 테마 (기존 — 기본) */
+.theme-stock {
+  --theme-primary: #8e0a23;
+  --theme-bg: #1e1e1e;
+  --theme-surface: #231815;
+  --theme-border: #2e1f1f;
+  --theme-accent: #c01535;
+  --theme-text-accent: #ff6b6b;
+  --theme-toolbar-bg: #231815;
+  --theme-toolbar-border: #2e1f1f;
+  --theme-input-bg: #1a0f0f;
+}
+
+/* 코인 현물 테마 */
+.theme-crypto {
+  --theme-primary: #f59e0b;
+  --theme-bg: #1a1500;
+  --theme-surface: #2a2000;
+  --theme-border: #3a2e00;
+  --theme-accent: #fbbf24;
+  --theme-text-accent: #fcd34d;
+  --theme-toolbar-bg: #1a1500;
+  --theme-toolbar-border: #3a2e00;
+  --theme-input-bg: #120f00;
+}
+
+/* 코인선물 테마 */
+.theme-futures {
+  --theme-primary: #7c3aed;
+  --theme-bg: #0f0a1a;
+  --theme-surface: #1a0f2e;
+  --theme-border: #2d1f4a;
+  --theme-accent: #a855f7;
+  --theme-text-accent: #c084fc;
+  --theme-toolbar-bg: #0f0a1a;
+  --theme-toolbar-border: #2d1f4a;
+  --theme-input-bg: #0a0714;
+}
+
+/* ── 테마 전환 transition ──────────────────────────── */
+.theme-transition {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+/* ── 섹션 배지 ─────────────────────────────────────── */
+.section-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.section-badge-stock {
+  background-color: rgba(142, 10, 35, 0.2);
+  border: 1px solid #8e0a23;
+  color: #ff6b6b;
+}
+
+.section-badge-crypto {
+  background-color: rgba(245, 158, 11, 0.2);
+  border: 1px solid #f59e0b;
+  color: #fcd34d;
+}
+
+.section-badge-futures {
+  background-color: rgba(124, 58, 237, 0.2);
+  border: 1px solid #a855f7;
+  color: #c084fc;
+}
+
+.section-badge-futures-warning {
+  background-color: rgba(239, 68, 68, 0.15);
+  border: 1px solid #ef4444;
+  color: #fca5a5;
+}
+
+/* ── 스크롤바 ─────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1e1e1e;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2e1f1f;
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4a2020;
+}
+
+/* ── 색상 유틸리티 ────────────────────────────────── */
+.buy      { color: #8e0a23; }
+.sell     { color: #007AFF; }
+.buy-bg   { background-color: rgba(142, 10, 35, 0.15); }
+.sell-bg  { background-color: rgba(0, 122, 255, 0.15); }
+.neutral  { color: #ffffff; }
+.positive { color: #8e0a23; }
+.negative { color: #007AFF; }
+
+/* ── 탭 ────────────────────────────────────────────── */
+.tab-active {
+  background-color: #2e1f1f;
+  border-bottom: 2px solid #8e0a23;
+  color: #ffffff;
+}
+
+.tab-inactive {
+  color: #858b92;
+  border-bottom: 2px solid transparent;
+}
+
+/* ── 패널 공통 ─────────────────────────────────────── */
+.panel {
+  background-color: #231815;
+  border: 1px solid #2e1f1f;
+  border-radius: 4px;
+}
+
+/* ── 버튼 ──────────────────────────────────────────── */
+.btn-buy {
+  background-color: #8e0a23;
+  color: white;
+  font-weight: 700;
+  border-radius: 4px;
+}
+
+.btn-buy:hover {
+  background-color: #6b0819;
+}
+
+.btn-sell {
+  background-color: #007AFF;
+  color: white;
+  font-weight: 700;
+  border-radius: 4px;
+}
+
+.btn-sell:hover {
+  background-color: #005acc;
+}
+
+/* ── 입력 필드 ─────────────────────────────────────── */
+.input-dark {
+  background-color: #1a0f0f;
+  border: 1px solid #2e1f1f;
+  color: #ffffff;
+  outline: none;
+  border-radius: 3px;
+}
+
+.input-dark:focus {
+  border-color: #8e0a23;
+  box-shadow: 0 0 0 1px rgba(142, 10, 35, 0.3);
+}
+
+/* ── 폼 행 공통 ────────────────────────────────────── */
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 10px;
+  color: #858b92;
+  width: 52px;
+  flex-shrink: 0;
+}
+
+.form-input {
+  flex: 1;
+  background-color: #1a0f0f;
+  border: 1px solid #2e1f1f;
+  border-radius: 3px;
+  color: #ffffff;
+  font-size: 11px;
+  padding: 2px 5px;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #8e0a23;
+}
+
+.form-select {
+  background-color: #1a0f0f;
+  border: 1px solid #2e1f1f;
+  border-radius: 3px;
+  color: #ffffff;
+  font-size: 11px;
+  padding: 2px 4px;
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: #8e0a23;
+}
+
+/* ── 패널 헤더 공통 (프리미엄 정돈) ───────────────── */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  border-bottom: 1px solid #2e1f1f;
+  background-color: #1a0f0f;
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+.panel-title-sub {
+  font-size: 10px;
+  color: #4a4a4a;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── 표준 상태 (빈/로딩/에러) ─────────────────────── */
+.state-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 20px;
+  text-align: center;
+  min-height: 120px;
+}
+
+.state-icon {
+  font-size: 26px;
+  opacity: 0.55;
+  line-height: 1;
+}
+
+.state-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #858b92;
+}
+
+.state-hint {
+  font-size: 10px;
+  color: #4a4a4a;
+  line-height: 1.5;
+  max-width: 240px;
+}
+
+.state-error .state-title {
+  color: #c94060;
+}
+
+.state-retry {
+  margin-top: 4px;
+  font-size: 10px;
+  padding: 4px 12px;
+  border-radius: 4px;
+  background-color: transparent;
+  border: 1px solid #2e1f1f;
+  color: #858b92;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.state-retry:hover {
+  border-color: #8e0a23;
+  color: #ffffff;
+}
+
+/* ── 스켈레톤 시머 (로딩) ─────────────────────────── */
+@keyframes alpha-shimmer {
+  0%   { background-position: -200px 0; }
+  100% { background-position: 200px 0; }
+}
+
+.skeleton {
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    #231815 0%,
+    #2e1f1f 50%,
+    #231815 100%
+  );
+  background-size: 400px 100%;
+  animation: alpha-shimmer 1.2s ease-in-out infinite;
+}
+
+/* ── 카드 인터랙션 (프리미엄 hover) ───────────────── */
+.stat-card {
+  background-color: #231815;
+  border: 1px solid #2e1f1f;
+  border-radius: 8px;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+  border-color: #4a2020;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}

@@ -1,0 +1,54 @@
+# <repo>/.omp/config.yml — 5대 유지보수 저장소 공통 (핀큐AI·홈페이지·AX콜드메일·복구온·메아리 + 옛 모노레포)
+# 저장소에 커밋한다 → 모든 클론·Orca/Paseo 워크트리가 같은 라우팅을 물려받는다.
+# 전역(~/.omp/agent/config.yml)이 바뀌거나 깨져도 이 저장소의 루프는 무료 모델에 고정된다.
+#
+# 2026-10-29 토니 결정: 루프 실행은 품질이 검증된 무료 모델만, 설계·검토만 Claude.
+#   1순위 opencode-go/beam-free — 요청 데이터를 학습에 쓰지 않는다(사업 코드 보호). Go 월 한도와 무관한 기간 한정 무료.
+#   폴백 inkling → inkling-small → nemotron-3-ultra (OpenRouter 무료, 학습에 사용됨 — beam-free 장애 때만)
+#   한계: beam-free 의 400 prompt_rendering_failed 는 omp 가 폴백하지 않는다 → 그 회차만 멈추고 다음 회차에서 이어진다.
+#   (이전: 핀큐AI·모노레포는 Claude Sonnet 5.5, 복구온·메아리는 nemotron-3-ultra + 폐기된 minimax 였다)
+#
+# 주의: 배열 키는 전역을 '대체'한다. bash.patterns 는 전역 것을 그대로 쓰려고 여기서 선언하지 않는다.
+
+modelRoles:
+  default: opencode-go/beam-free
+  editor: opencode-go/beam-free
+  smol: opencode-go/beam-free
+  task: opencode-go/beam-free
+  commit: opencode-go/beam-free
+  tiny: opencode-go/beam-free
+  architect: anthropic/claude-fable-5-1:high
+  slow: "@architect"
+  plan: "@architect"
+  review: anthropic/claude-sonnet-5:medium
+
+# 모델 키 체인 — beam-free 를 쓰는 모든 역할에 적용된다(전역 체인과 객체 병합, 같은 키는 이 목록으로 대체)
+retry:
+  fallbackChains:
+    opencode-go/beam-free:
+      - openrouter/thinkingmachines/inkling:free
+      - openrouter/thinkingmachines/inkling-small:free
+      - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+
+# 이 저장소 안에서는 유료 중복 경로·레이트리밋 구독 모델을 차단 (전체 목록 — 배열 대체 규칙)
+# opencode-go 는 10-29 해제: beam-free 가 1순위. Go 유료 모델·iceman 은 역할에 넣지 않는다.
+disabledProviders:
+  - amazon-bedrock
+  - bedrock-mantle
+  - opencode-zen
+  - openai-codex
+  - github-copilot
+
+# 유지보수 저장소는 전역보다 10% 먼저 압축 — 긴 세션이 가장 자주 열리는 곳
+compaction:
+  thresholdTokens: 100000
+  idleEnabled: true
+  idleThresholdTokens: 50000
+
+loop:
+  mode: reset
+
+# prewalk 는 끔: omp 가 opencode-go 모델을 세션 시작 전 목록에서 못 찾아 경고만 낸다(전역 config.yml 사유 참고).
+# 설계→실행 핸드오프는 editor 에이전트 위임 규칙이 맡는다.
+prewalk:
+  enabled: false

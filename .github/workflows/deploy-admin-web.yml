@@ -1,0 +1,41 @@
+name: Deploy Admin Web (Cloudflare Pages · 핀큐AI 프로그램 어드민)
+
+# 프로그램 어드민(alpha-admin-web)을 빌드해 Cloudflare Pages(alpha-admin.pages.dev)로 배포.
+# renewal 브랜치의 admin-web 변경 시 자동, 또는 Actions 탭에서 수동(workflow_dispatch).
+#
+# ★필요 시크릿(1회, GitHub → Settings → Secrets → Actions)★:
+#   - CLOUDFLARE_API_TOKEN  : Cloudflare → My Profile → API Tokens → "Edit Cloudflare Pages" 권한
+#   - CLOUDFLARE_ACCOUNT_ID : Cloudflare 대시보드 우측 또는 URL 의 account id
+# (project-name 이 실제와 다르면 아래 --project-name 수정)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'FINQ_AI'
+    paths:
+      - 'alpha-admin-web/**'
+      - '.github/workflows/deploy-admin-web.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build admin-web
+        working-directory: alpha-admin-web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy alpha-admin-web/dist --project-name=alpha-admin --branch=main

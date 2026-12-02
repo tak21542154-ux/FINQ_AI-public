@@ -1,0 +1,39 @@
+import React from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image } from 'react-native';
+import { StrategyTable } from '../components/StrategyTable';
+import { SettingSection } from '../components/SettingSection';
+import { PushNotificationList } from '../components/PushNotificationList';
+
+const SystemTab = () => {
+  return (
+    <View style={styles.container}>
+      <View style={styles.subTabContainer}>
+        <Text style={styles.subTabText}>전략</Text>
+        <Text style={styles.subTabText}>환경설정</Text>
+        <Text style={styles.subTabText}>메시지</Text>
+      </View>
+      <StrategyTable />
+      <SettingSection />
+      <PushNotificationList />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#1a1a2e',
+  },
+  subTabContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    padding: 16,
+    backgroundColor: '#2a2a4a',
+  },
+  subTabText: {
+    color: '#ffffff',
+    fontSize: 16,
+  },
+});
+
+export default SystemTab;

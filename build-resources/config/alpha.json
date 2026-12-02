@@ -1,0 +1,16 @@
+{
+  "version": "1.0.0",
+  "broker": "kiwoom",
+  "bridge": {
+    "host": "127.0.0.1",
+    "port": 5000,
+    "ws_port": 5001,
+    "auto_start": true
+  },
+  "server": {
+    "url": "https://alpha-system-backend.onrender.com"
+  },
+  "python": {
+    "path": "python-embed/python.exe"
+  }
+}

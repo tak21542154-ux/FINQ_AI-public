@@ -1,0 +1,61 @@
+groups:
+  - name: alpha_system_alerts
+    rules:
+      # 에러율 5% 초과 알림
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(alpha_http_errors_total[5m]))
+            /
+            sum(rate(alpha_http_requests_total[5m]))
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "알파시스템 에러율 5% 초과"
+          description: "최근 5분간 HTTP 에러율이 {{ humanizePercentage $value }}입니다."
+
+      # 응답시간 1초 초과 알림
+      - alert: HighResponseTime
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(alpha_http_request_duration_seconds_bucket[5m])) by (le, endpoint)
+          ) > 1.0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "알파시스템 응답시간 1초 초과 (P95)"
+          description: "엔드포인트 {{ $labels.endpoint }} P95 응답시간: {{ $value | humanizeDuration }}"
+
+      # WebSocket 연결 없음 (장 중)
+      - alert: NoWebSocketConnections
+        expr: sum(alpha_websocket_connections) == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "증권사 WebSocket 연결 없음"
+          description: "5분간 WebSocket 연결이 0입니다. 증권사 연결 상태를 확인하세요."
+
+      # 주문 체결 실패 급증
+      - alert: OrderFailureSpike
+        expr: |
+          rate(alpha_orders_executed_total{status="failure"}[5m]) > 0.1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "주문 체결 실패 급증"
+          description: "초당 {{ $value }}건 주문 실패 중"
+
+      # 인스턴스 다운 (메트릭 수집 불가)
+      - alert: InstanceDown
+        expr: up{job="alpha-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "알파시스템 백엔드 다운"
+          description: "{{ $labels.instance }} 인스턴스가 응답하지 않습니다."

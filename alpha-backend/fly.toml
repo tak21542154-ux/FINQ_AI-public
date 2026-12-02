@@ -1,0 +1,45 @@
+# Fly.io 배포 설정 — 알파시스템 백엔드 무료 호스팅
+# 사용법:
+#   1. https://fly.io/app/sign-up 가입 (카드 등록 필요 — Hobby plan 무료 한도 내 사용 시 0원)
+#   2. curl -L https://fly.io/install.sh | sh
+#   3. ~/.fly/bin/flyctl auth login
+#   4. cd /home/kai4989/.openclaw/workspace/alpha_system/alpha-backend
+#   5. ~/.fly/bin/flyctl launch --copy-config --name alpha-system-backend --region nrt --no-deploy
+#   6. ~/.fly/bin/flyctl secrets set SECRET_KEY=... TELEGRAM_BOT_TOKEN=...
+#   7. ~/.fly/bin/flyctl deploy
+
+app = "alpha-system-backend"
+primary_region = "nrt"      # Tokyo (한국과 가장 가까움)
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8000"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = true          # 15분 미사용 시 자동 중지 (무료 한도 최대 활용)
+  auto_start_machines = true         # 요청 오면 자동 재시작
+  min_machines_running = 0
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 250
+    soft_limit = 200
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 256                    # Fly.io 무료 한도 (256MB)
+  processes = ["app"]
+
+# 헬스체크
+[[http_service.checks]]
+  grace_period = "10s"
+  interval = "30s"
+  method = "GET"
+  timeout = "5s"
+  path = "/api/health"

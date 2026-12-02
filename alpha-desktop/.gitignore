@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-electron/
+release/
+.env
+*.local
+
+# 로컬 실행/진단 산출물 (소스 아님)
+_run_desktop.log
+_run_desktop.log.err

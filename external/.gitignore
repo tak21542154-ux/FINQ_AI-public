@@ -1,0 +1,11 @@
+# 백테스트 캐시/대용량 데이터 — git 추적 제외
+auto-researchtrading/.cache/
+auto-researchtrading/__pycache__/
+auto-researchtrading/**/__pycache__/
+auto-researchtrading/**/*.pyc
+auto-researchtrading/.venv/
+auto-researchtrading/uv.lock.bak
+clawflows/system/runs/
+clawflows/workflows/enabled/
+clawflows/workflows/available/custom/
+clawflows/**/__pycache__/

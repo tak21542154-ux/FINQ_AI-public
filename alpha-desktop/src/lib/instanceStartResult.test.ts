@@ -1,0 +1,137 @@
+import { describe, it, expect } from 'vitest'
+import { instanceStartVerdict } from './instanceStartResult'
+
+describe('instanceStartVerdict — 200 을 성공으로 읽지 않는다', () => {
+  it('started 만 실제로 켜진 것이다', () => {
+    const v = instanceStartVerdict({ status: 'started', instance_id: 3 } as never)
+    expect(v.running).toBe(true)
+    expect(v.text).toContain('시작했습니다')
+  })
+
+  it('already_running 은 돌고 있는 것이 사실이므로 running 이다', () => {
+    const v = instanceStartVerdict({ status: 'already_running' })
+    expect(v.running).toBe(true)
+    expect(v.text).toContain('이미 가동 중')
+  })
+
+  it('★핵심★ status:error 는 200 이어도 켜진 것이 아니다', () => {
+    const v = instanceStartVerdict({ status: 'error', reason: '증권사/거래소 연결 실패: 401' })
+    expect(v.running).toBe(false)
+    expect(v.text).toContain('시작하지 못했습니다')
+  })
+
+  it('서버가 준 사유를 그대로 옮긴다', () => {
+    const v = instanceStartVerdict({ status: 'error', reason: '401 Unauthorized' })
+    expect(v.text).toContain('401 Unauthorized')
+  })
+
+  it('사유가 없으면 지어내지 않는다', () => {
+    const v = instanceStartVerdict({ status: 'error' })
+    expect(v.running).toBe(false)
+    expect(v.text).not.toContain('사유:')
+  })
+
+  it('공백뿐인 사유도 지어내지 않는다', () => {
+    const v = instanceStartVerdict({ status: 'error', reason: '   ' })
+    expect(v.text).not.toContain('사유:')
+  })
+
+  it('매매가 시작되지 않았다는 사실을 적되 그 이상으로 넓히지 않는다', () => {
+    const v = instanceStartVerdict({ status: 'error', reason: 'x' })
+    expect(v.text).toContain('매매가 시작되지 않았습니다')
+    expect(v.text).not.toContain('주문이 나갔')
+  })
+
+  it('모르는 응답을 성공으로 읽지 않는다', () => {
+    const v = instanceStartVerdict({ status: 'weird' })
+    expect(v.running).toBe(false)
+    expect(v.text).toContain('알 수 없습니다')
+    expect(v.text).toContain('weird')
+  })
+
+  it('빈 응답·null 도 성공이 아니다', () => {
+    for (const res of [null, undefined, {}, { status: null }]) {
+      const v = instanceStartVerdict(res as never)
+      expect(v.running).toBe(false)
+      expect(v.text).toContain('알 수 없습니다')
+    }
+  })
+})
+
+describe('instanceStartVerdict — 켜지긴 했는데 «곧 꺼질» 자리 (2026-09-17)', () => {
+  // 백엔드 `scheduler.market_closed_start_note` 가 만드는 한 줄. 여기서는 짓지 않는다.
+  const NOTE =
+    "오늘 장이 마감되어 지금은 매매 엔진이 도는 시간이 아닙니다 — 매매 엔진은 " +
+    "평일 09:05~15:20(KST)에만 돕니다. 방금 켠 실행은 곧 스스로 끝나고 목록이 '중지' 로 " +
+    '돌아갑니다(서버 이상이 아닙니다).'
+
+  it('★핵심★ 켠 것은 사실이라 running 은 유지하되 초록 ✓ 로는 띄우지 않는다', () => {
+    const v = instanceStartVerdict({ status: 'started', market_note: NOTE })
+    expect(v.running).toBe(true)
+    expect(v.ok).toBe(false)
+  })
+
+  it('서버가 준 한 줄을 그대로 옮긴다 — 화면이 문장을 짓지 않는다', () => {
+    const v = instanceStartVerdict({ status: 'started', market_note: NOTE })
+    expect(v.text).toContain('시작했습니다')
+    expect(v.text).toContain(NOTE)
+  })
+
+  it('장중(쪽지 없음)에는 종전 그대로 초록 ✓ 다', () => {
+    const v = instanceStartVerdict({ status: 'started' })
+    expect(v.ok).toBe(true)
+    expect(v.text).toBe('인스턴스를 시작했습니다.')
+  })
+
+  it('구버전 백엔드·빈 문자열이면 아무 말도 덧붙이지 않는다', () => {
+    for (const note of [null, undefined, '', '   ']) {
+      const v = instanceStartVerdict({ status: 'started', market_note: note })
+      expect(v.ok).toBe(true)
+      expect(v.text).toBe('인스턴스를 시작했습니다.')
+    }
+  })
+
+  it('실패 갈래는 쪽지가 와도 켜진 것이 아니다', () => {
+    const v = instanceStartVerdict({ status: 'error', reason: 'x', market_note: NOTE })
+    expect(v.running).toBe(false)
+    expect(v.ok).toBe(false)
+  })
+})
+
+describe('instanceStartVerdict — 켜지긴 했는데 «증권사가 키를 거절했다» (2026-10-04)', () => {
+  // 백엔드 `instance_manager.broker_auth_start_note` 가 만드는 한 줄. 여기서 짓지 않는다.
+  const AUTH = '증권사 인증 확인에 실패했습니다 — 켜 두어도 주문이 거절될 수 있습니다. API 키·시크릿·계좌번호와 증권사 IP 허용 설정을 확인해 주세요. (증권사가 알려 온 사유: 모의투자 미신청 계좌입니다)'
+
+  it('★핵심★ 켠 것은 사실이라 running 은 유지하되 «말없이» 넘어가지 않는다', () => {
+    const v = instanceStartVerdict({ status: 'started', auth_note: AUTH })
+    expect(v.running).toBe(true)
+    expect(v.ok).toBe(false)
+  })
+
+  it('서버가 준 한 줄을 그대로 옮긴다 — 화면이 문장을 짓지 않는다', () => {
+    const v = instanceStartVerdict({ status: 'started', auth_note: AUTH })
+    expect(v.text).toBe(`인스턴스를 시작했습니다. ${AUTH}`)
+  })
+
+  it('★두 쪽지가 함께 와도 하나가 다른 하나를 지우지 않는다★ 인증 쪽지가 먼저다', () => {
+    const v = instanceStartVerdict({
+      status: 'started', auth_note: AUTH, market_note: '곧 끝납니다',
+    })
+    expect(v.text).toBe(`인스턴스를 시작했습니다. ${AUTH} 곧 끝납니다`)
+    expect(v.text.indexOf(AUTH)).toBeLessThan(v.text.indexOf('곧 끝납니다'))
+  })
+
+  it('구버전 백엔드·검증을 통한 회에는 한 글자도 안 붙는다(§178)', () => {
+    for (const note of [null, undefined, '', '   ']) {
+      const v = instanceStartVerdict({ status: 'started', auth_note: note })
+      expect(v.ok).toBe(true)
+      expect(v.text).toBe('인스턴스를 시작했습니다.')
+    }
+  })
+
+  it('실패 갈래는 인증 쪽지가 와도 켜진 것이 아니다', () => {
+    const v = instanceStartVerdict({ status: 'error', reason: 'x', auth_note: AUTH })
+    expect(v.running).toBe(false)
+    expect(v.ok).toBe(false)
+  })
+})

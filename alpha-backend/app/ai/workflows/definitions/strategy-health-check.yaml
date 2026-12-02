@@ -1,0 +1,62 @@
+---
+schema_version: 1
+name: strategy-health-check
+emoji: 🩺
+description: 장 시작 전 예약 전략 건전성 점검 — 만료 임박, 반복 실패, 매수 중단
+schedule: 평일 08:00 KST
+category: trading
+author: alpha-system
+inputs: [scheduled_strategies, realized_pnl_week]
+outputs: [strategy_health_markdown]
+decision_gate: true
+decision_question: 중지·수정할 예약 전략이 있는가? (중지는 사용자가 앱에서 직접)
+when_not_to_run: 유효한 예약 전략이 0건이면 실행하지 않는다. 휴장일에는 실행하지 않는다.
+---
+
+# 예약 전략 건전성 (Strategy Health Check)
+
+"이대로 두면 오늘 사고가 날 전략" 만 뽑는다. 전략의 수익성을 평가하지 않는다.
+
+## 점검 항목과 판정 규칙
+
+| 신호 | 판정 | 근거 필드 |
+|---|---|---|
+| 만료 3일 이내 | 만료 임박 | `expires_at` |
+| `consecutive_failures >= 3` | 반복 실패 | `consecutive_failures` |
+| `buy_halted == true` | 매수 중단됨 | `buy_halted` |
+| `stop_loss_pct == 0` 또는 없음 | 손절선 없음 | `stop_loss_pct` |
+| `take_profit_pct == 0` 또는 없음 | 익절선 없음 | `take_profit_pct` |
+| `entry_fill_price == 0` 인데 진입 단계 통과 | 체결가 결손 | `entry_fill_price` |
+
+우선순위: 손절선 없음 > 반복 실패 > 매수 중단 > 체결가 결손 > 만료 임박.
+
+## 절차
+
+1. 유효 전략을 위 6개 규칙에 통과시켜 신호 목록을 만든다.
+2. 신호가 붙은 전략을 우선순위 순으로 정렬한다.
+3. `realized_pnl_week` 로 최근 7일 청산 성적을 덧붙인다. 청산 0건이면
+   `최근 7일 청산 없음` 으로 적고 승률을 계산하지 않는다(0%로 쓰지 않는다).
+4. 신호 0건이면 "정상 — 오늘 점검 필요 없음" 한 줄로 끝낸다.
+
+## 출력 형식
+
+```markdown
+## 🩺 예약 전략 건전성 — 08:00 KST
+유효 전략 N건 · 신호 M건
+
+**[높음] 손절선 없음** (1건)
+- 005930 삼성전자 — stop_loss_pct=0 · 진입가 74,000 · 수량 10
+
+**[중간] 반복 실패** (1건)
+- BTC/KRW — 3회 연속 실패 · 마지막 사유: "<원문>"
+
+**최근 7일 청산** 5건 · 승률 40.0% · 실현손익 -12,300원 · 평균 -2,460원
+```
+
+## 금지
+
+- 전략 삭제·중지를 대신 결정하지 않는다. 후보만 제시한다.
+- 청산 0건을 승률 0% 로 쓰지 않는다.
+- 승률만으로 전략을 추천하지 않는다.
+
+_본 리포트는 정보 제공 목적이며 투자 자문이 아닙니다._

@@ -1,0 +1,25 @@
+<?php
+/**
+ * 알파시스템 홈페이지 ↔ 백엔드 연동 설정 (Fable5 리뉴얼)
+ *
+ * 실제 파일명은 alpha_env.php 로 저장하고 Cafe24 /www/data/ 에 업로드.
+ * ⚠️ 이 파일은 절대 웹에서 직접 접근되면 안 됨(그누보드 data 디렉터리 규약).
+ * ⚠️ 실제 토큰/키를 넣은 alpha_env.php 는 git 에 커밋 금지.
+ */
+if (!defined('_GNUBOARD_')) exit;  // 그누보드 외부 직접 접근 차단
+
+// 운영 백엔드 (2026-09-06: Render → AWS Lightsail 자체 도메인으로 전환.
+// 실제 배포된 alpha_env.php(git 미포함, Cafe24 /www/data/)도 같이 바꿔야
+// 이 값이 실제로 적용된다 — 이 템플릿만으로는 서버에 반영되지 않는다.)
+define('ALPHA_API_URL', 'https://api.krai.co.kr');
+
+// 백엔드 어드민/서버-투-서버 토큰 (Render 의 ALPHA_ADMIN_SERVER_TOKEN 과 동일 값)
+define('ALPHA_ADMIN_SERVER_TOKEN', 'PUT_ALPHA_ADMIN_SERVER_TOKEN_HERE');
+
+// Cafe24 측 회원 API 키 (alpha_license_api.php 와 동일, 교체 권장)
+define('ALPHA_CAFE24_API_KEY', 'PUT_ROTATED_API_KEY_HERE');
+
+// 홈페이지 직접 텔레그램 알림(doc/experience.php·adm/alpha_push.php). 비워 두면 알림은 조용히 건너뛴다.
+// 값은 BotFather 에서 새로 발급한 봇 토큰과 알림 받을 챗 ID — 소스·git 에는 절대 적지 않는다.
+define('ALPHA_TELEGRAM_BOT_TOKEN', '');
+define('ALPHA_TELEGRAM_CHAT_ID', '');

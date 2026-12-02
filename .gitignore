@@ -1,0 +1,187 @@
+# Dependencies
+node_modules/
+alpha-web-trading/node_modules/
+
+# Electron build output
+dist-electron/
+
+# Build resources (large binaries — not tracked in git)
+build-resources/python-embed/*.exe
+build-resources/python-embed/*.dll
+build-resources/python-embed/*.pyd
+build-resources/python-embed/*.zip
+build-resources/python-embed/Lib/
+build-resources/python-embed/Scripts/
+build-resources/python-embed/DLLs/
+build-resources/python-embed/python*.zip
+build-resources/python-embed/python3*.dll
+build-resources/installer/OpenAPISetup.exe
+build-resources/python-embed.zip
+
+# Keep README files
+!build-resources/python-embed/README.txt
+!build-resources/installer/README.txt
+
+# Misc
+.DS_Store
+*.log
+.env
+.env.local
+.env.*
+!.env.example
+Thumbs.db
+
+# .ai-team 공유 게시판 — 상태 파일·세션·로그는 협업용 임시 상태(소스 아님)
+.ai-team/TASKS.md
+.ai-team/API_STATUS.md
+.ai-team/RESEARCH.md
+.ai-team/copilot-session-*.md
+.ai-team/*.log
+.ai-team/DEV_LOOP.md
+.ai-team/.dev-loop.lock
+.ai-team/.mem-watch.state
+.ai-team/.telegram_sent_commits
+# PC 전수 vitest 를 배경에 돌린 결과(회차가 읽고 버리는 측정값이지 소스가 아니다)
+.ai-team/pc-fullsuite.json
+.ai-team/pc-fullsuite.meta.txt
+# (추적 유지: README.md, watch-api.ps1 — 도구·문서는 커밋)
+_homepage_cafe24/_server_backup_*/
+.ai-team/.dev-loop.lastleft
+.ai-team/.dev-loop.blocked
+.ai-team/.dev-loop.pending
+.ai-team/.full-suite.flaky
+.ai-team/.prod-smoke.state
+.ai-team/PROD_SMOKE.md
+
+# 레인이 회차마다 만들고 지우는 임시 산출물 — 소스가 아니다.
+# ★왜 무시하나★ 회차가 끝나는 그 순간에만 존재해서 '미완'으로 잘못 잡혔고,
+#   똑같은 알림이 계속 갔다(2026-08-28). 판정기에서도 거르지만, 애초에
+#   git status 에 안 뜨는 편이 낫다.
+#
+# ★이미 추적 중인 미리보기 7개는 이 규칙의 영향을 받지 않는다★ .gitignore 는
+#   추적 중인 파일에는 효력이 없다. 레인들이 기능 커밋에 미리보기를 함께 넣어
+#   왔기 때문이다(예: acc7dd7d, bebcb030). 지우려면 별도 판단이 필요해 두었다.
+_preview*
+_r[0-9]*.py
+_r[0-9]*.mjs
+_lc*.png
+
+# ★잘못된 cwd 가 만든 두 번째 DB★ pytest 를 .ai-team 에서 돌리면 여기 alpha.db 가
+#   생기고, 그 DB 에는 admin 계정이 없어 실제 로그인 테스트가 매번 깨진다.
+#   full-suite.ps1 이 이제 alpha-backend 에서 돌리므로 다시 생기지 않는다.
+.ai-team/alpha.db
+.ai-team/alpha.db-journal
+*.db-journal
+
+# 레인이 UI 치수를 재거나 백로그를 뒤지며 회차마다 만드는 스크래치 하네스·산출물·백업.
+# ★왜 무시하나★ 측정 스크립트(_measure_*.cjs)는 다음 회차가 틀로 베껴 쓰기도 해서
+#   디스크에는 남기지만, 소스가 아니라 git status 에 매 회차 똑같은 수백 건으로
+#   잡혀 왔다(위 _preview* 와 같은 문제, 2026-10-17 에 알아챘다). 전부 각 디렉터리의
+#   ★맨 위★ 에만 떨어지고(`src/`·`app/` 같은 실제 소스 트리 안에는 이 꼴 이름이 없다),
+#   이미 추적 중인 파일(예: `_homepage_cafe24/`)은 .gitignore 의 영향을 받지 않는다.
+/_*
+alpha-desktop/_*
+alpha-web-trading/_*
+# ★이 레인이 쟀다(2026-10-17)★ 바로 위 규칙이 `__tests__/` 도 ⟪밑줄로 시작한다⟫
+#   는 이유만으로 통째로 삼켰다 — 그 폴더는 스크래치가 아니라 이 앱의 진짜 계약
+#   시험(`scheduledStrategy*.contract.test.mjs` 수십 개)이 사는 소스 트리다.
+#   되살리지 않으면 ★새 계약 시험을 그 폴더에 추가해도 git 이 집어내지 못한다★
+#   (`git add` 가 "ignored by .gitignore" 로 막는다 — 이번 회차가 직접 겪었다).
+!alpha-web-trading/__tests__/
+!alpha-web-trading/__tests__/**
+# ★같은 병이 `_homepage_cafe24` 에도 있었다(2026-10-18 · 이 레인이 쟀다)★ 맨 위
+#   `/_*` 가 `_homepage_cafe24` 자체를 ⟪이름이 밑줄로 시작한다⟫ 는 이유만으로
+#   통째로 삼켜, 그 디렉터리 전체(이미 추적 중인 파일은 영향 없지만 **새 파일은
+#   전부**)가 `git add` 에 "ignored by .gitignore" 로 막혔다 — 이 폴더의 진짜
+#   계약 시험(`js/__tests__/*.contract.test.mjs`)에 새 파일을 더해도 git 이
+#   집어내지 못한다. 디렉터리 자체가 삼켜진 경우 하위 negation 만으로는 안
+#   풀려(git 은 이미 제외된 디렉터리 속으로 안 들어간다) 조상 경로를 전부
+#   되살려야 한다.
+!_homepage_cafe24/
+!_homepage_cafe24/js/
+!_homepage_cafe24/js/__tests__/
+!_homepage_cafe24/js/__tests__/**
+*.bak
+
+# .ai-team 공유 게시판의 나머지 스크래치(위 TASKS.md 등 블록과 같은 사유)
+.ai-team/_*
+.ai-team/*.bak-*
+.ai-team/_shots/
+.ai-team/uploads/
+.ai-team/DAILY_REPORT.md
+.ai-team/KIS_VERIFY.md
+.ai-team/.deploy-drift.state
+.ai-team/.dev-loop.engines.json
+.ai-team/.prod-smoke.beat
+.ai-team/nested_live.txt
+.ai-team/p0open.txt
+.ai-team/claims_oct.txt
+.ai-team/open_items.txt
+.ai-team/open_items_filtered.txt
+.ai-team/phone_hits.txt
+.ai-team/QUEUE.md
+# ── 아래는 2026-10-23 D:\dev\openclaw-workspace → E:\FINQ_AI 이관 시 루트 .gitignore 병합분 ──
+.secrets/
+.secrets/naver_talk.json
+credentials.enc
+original_db/*.db
+
+# 레거시 백업 (3GB+ 단순 보관용)
+_legacy/
+content/*
+# 숏폼 기획·대본·파이프라인은 추적한다(Orca 「숏폼」 워크스페이스가 git으로 받는다). 생성 영상·소재는 제외.
+!content/shortform/
+content/shortform/assets/
+.cron_last_notify_md5
+.cron_status.md
+openclaw_backup/
+sessions_backup/
+alpha-backend/.venv*/
+alpha-backend/logs/
+alpha-backend/.cache/
+alpha-backend/.pytest_cache/
+**/.venv*/
+**/logs/
+# 위 규칙은 런타임 로그 폴더를 노린 것인데 소스 폴더까지 잡는다.
+# 이 폴더는 PC 앱의 매매일지 화면 소스다 — 새 파일이 조용히 빠지면 안 된다.
+!alpha-desktop/src/components/logs/
+_spec_받은것/wins_login_logs_*.json
+_spec_받은것/unified_members_*.json
+_spec_받은것/*.png
+
+# Python bytecode / venv
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Databases (민감 — 결제/사용자 데이터)
+*.db
+*.db.bak*
+*.sqlite
+*.sqlite3
+!_homepage_cafe24/sql/**/*.sql
+
+# 환경 / 비밀
+*.key
+*.pem
+# cafe24 배포 환경설정 (시크릿 포함 — example/template 만 커밋)
+alpha_env.php
+
+# 빌드 산출물
+*.apk
+*.exe
+*.zip
+*.tar.gz
+build/
+dist/
+
+# 개발 업데이트 알림 상태 (로컬 전용)
+.dev_notify_state.json
+
+# QUEUE 는 본체 절대경로로 공유되는 가동 상태 — 워크트리별 분기 금지(2026-10-23 루프 격리)
+.ai-team/QUEUE.md
+
+# 백엔드가 실시간 덧쓰는 트레이딩 이벤트 로그 — 추적 금지(2026-10-23 merge-back 차단 원인)
+alpha-backend/data/wild_sniper.csv

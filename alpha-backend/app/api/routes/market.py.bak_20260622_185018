@@ -1,0 +1,140 @@
+"""시세 라우터 — 지수/호가/차트.
+
+★ 실데이터 정책 (v19, 2026-06-16):
+- 이전엔 random.uniform 으로 가짜 시세를 반환해 고객이 보는 지수·차트가 전부 난수였음.
+- FinanceDataReader(무료·무키, 크론 리포트에서 검증됨)로 실데이터 조회로 교체.
+- 실시간 호가(Level-2)는 무료 소스가 없음 → 합성 호가 생성 금지(자본시장법 §178 리스크).
+  현재가만 실데이터로 주고 호가는 빈 배열 + 안내. 데이터 조회 실패 시 random 대체 금지, 503/빈값 반환.
+"""
+from fastapi import APIRouter, Depends, HTTPException
+from typing import List, Dict, Tuple, Any
+import logging
+import time
+
+from app.api.deps import get_current_user
+from app.models.models import User
+from app.schemas.schemas import IndicesResponse, IndexData, OrderbookResponse, OrderbookLevel, ChartCandle
+from datetime import datetime, date, timedelta
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api/market", tags=["시세"])
+
+# 종목명 라벨(표시용) — 가격은 항상 실데이터로 덮어씀
+_STOCK_NAMES: Dict[str, str] = {
+    "005930": "삼성전자", "000660": "SK하이닉스", "035420": "NAVER",
+    "051910": "LG화학", "006400": "삼성SDI", "035720": "카카오",
+    "207940": "삼성바이오로직스", "068270": "셀트리온",
+    "105560": "KB금융", "055550": "신한지주",
+}
+
+# FDR 는 네트워크 호출(~1초)이라 짧은 TTL 메모리 캐시로 부하/지연 완화
+_cache: Dict[str, Tuple[float, Any]] = {}
+_TTL = 30.0  # 초
+
+
+def _cached(key: str, ttl: float, producer):
+    now = time.time()
+    hit = _cache.get(key)
+    if hit and (now - hit[0]) < ttl:
+        return hit[1]
+    val = producer()
+    _cache[key] = (now, val)
+    return val
+
+
+def _fdr():
+    import FinanceDataReader as fdr  # 지연 import (cold start 회피)
+    return fdr
+
+
+@router.get("/indices", response_model=IndicesResponse, summary="지수 조회 (코스피/코스닥)")
+def get_indices(current_user: User = Depends(get_current_user)):
+    """KOSPI/KOSDAQ 실데이터 (FinanceDataReader). 실패 시 503 — 가짜값 반환 금지."""
+    def fetch() -> IndicesResponse:
+        fdr = _fdr()
+
+        def idx(symbol: str, name: str) -> IndexData:
+            df = fdr.DataReader(symbol).tail(2)
+            if df is None or len(df) == 0:
+                raise ValueError(f"{name} 데이터 없음")
+            last = df.iloc[-1]
+            prev_close = float(df.iloc[-2]["Close"]) if len(df) >= 2 else float(last["Close"])
+            value = float(last["Close"])
+            change = value - prev_close
+            rate = (change / prev_close * 100) if prev_close else 0.0
+            vol = int(last["Volume"]) if "Volume" in df.columns and last["Volume"] == last["Volume"] else 0
+            return IndexData(name=name, value=round(value, 2), change=round(change, 2),
+                             change_rate=round(rate, 2), volume=vol)
+
+        return IndicesResponse(
+            kospi=idx("KS11", "KOSPI"),
+            kosdaq=idx("KQ11", "KOSDAQ"),
+            updated_at=datetime.now().isoformat(),
+        )
+
+    try:
+        return _cached("indices", _TTL, fetch)
+    except Exception as e:
+        logger.warning(f"[market] 지수 조회 실패: {e}")
+        raise HTTPException(status_code=503, detail="시세 데이터 연결 안 됨 (지수)")
+
+
+@router.get("/orderbook/{code}", response_model=OrderbookResponse, summary="호가 조회 (현재가)")
+def get_orderbook(code: str, current_user: User = Depends(get_current_user)):
+    """현재가는 실데이터(FDR). 실시간 10단계 호가는 무료 소스 부재 → 합성 금지, 빈 배열 반환.
+
+    실호가가 필요한 고객은 증권사 OpenAPI/OCX 연동(opt-in)으로 별도 제공.
+    """
+    name = _STOCK_NAMES.get(code, code)
+
+    def fetch_price() -> float:
+        fdr = _fdr()
+        df = fdr.DataReader(code).tail(1)
+        if df is None or len(df) == 0:
+            raise ValueError("현재가 없음")
+        return float(df.iloc[-1]["Close"])
+
+    try:
+        price = _cached(f"px:{code}", _TTL, fetch_price)
+    except Exception as e:
+        logger.warning(f"[market] 현재가 조회 실패 {code}: {e}")
+        raise HTTPException(status_code=503, detail="시세 데이터 연결 안 됨 (현재가)")
+
+    # 합성 호가 생성 금지 — 실시간 호가 미연동 상태에서는 빈 배열
+    return OrderbookResponse(
+        stock_code=code,
+        stock_name=name,
+        current_price=price,
+        asks=[],
+        bids=[],
+    )
+
+
+@router.get("/chart/{code}", response_model=List[ChartCandle], summary="차트 데이터 (일봉)")
+def get_chart(code: str, period: str = "1D", current_user: User = Depends(get_current_user)):
+    """FinanceDataReader 실제 일봉. 실패 시 빈 리스트 — 가짜 캔들 생성 금지."""
+    days = {"1D": 5, "1W": 7, "1M": 30, "3M": 90, "1Y": 252}.get(period, 30)
+
+    def fetch() -> List[ChartCandle]:
+        fdr = _fdr()
+        start = (date.today() - timedelta(days=int(days * 1.6) + 7)).isoformat()
+        df = fdr.DataReader(code, start)
+        if df is None or len(df) == 0:
+            return []
+        out: List[ChartCandle] = []
+        for idx, row in df.tail(days).iterrows():
+            out.append(ChartCandle(
+                date=idx.date().isoformat() if hasattr(idx, "date") else str(idx),
+                open=round(float(row["Open"]), 0),
+                high=round(float(row["High"]), 0),
+                low=round(float(row["Low"]), 0),
+                close=round(float(row["Close"]), 0),
+                volume=int(row["Volume"]) if row["Volume"] == row["Volume"] else 0,
+            ))
+        return out
+
+    try:
+        return _cached(f"chart:{code}:{period}", _TTL, fetch)
+    except Exception as e:
+        logger.warning(f"[market] 차트 조회 실패 {code}: {e}")
+        return []  # 가짜 캔들 대신 빈 리스트

@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+*.db
+*.sqlite3
+.env
+.venv/
+venv/
+ENV/
+env/
+*.log
+.DS_Store
+credentials.enc
+_e2e_adv.db
+
+# 런타임 업로드 이미지(이미지 전략등록 등)
+uploads/
+_ocr_test.png
+
+# 로컬 실행/진단 산출물 (소스 아님)
+_run_backend.log
+_run_backend.log.err
+_diag_token.txt

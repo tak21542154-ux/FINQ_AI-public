@@ -1,0 +1,100 @@
+# ═══════════════════════════════════════════════════════════════
+# ALPHA System - Electron Builder Configuration (All-in-One)
+# 한국AI투자센터 | 알파시스템 데스크톱 클라이언트
+#
+# 설치파일 포함 내용:
+#   - Electron 앱 (ALPHA System)
+#   - Python 3.10 32-bit Embeddable
+#   - PyQt5 + websockets + 의존성
+#   - bridge_server.py
+#   - 키움 OpenAPI+ 설치파일
+# ═══════════════════════════════════════════════════════════════
+
+appId: kr.alphakai.alpha-system
+productName: ALPHA System
+copyright: Copyright © 2025 한국AI투자센터
+
+# ─── Directories ───────────────────────────────────────────────
+directories:
+  buildResources: build-resources
+  output: dist-electron
+
+# ─── Files to include in asar ─────────────────────────────────
+files:
+  - electron/main.js
+  - electron/preload.js
+  - electron/offline.html
+  - package.json
+
+# ─── Extra Resources (NOT in asar — filesystem access) ────────
+extraResources:
+  # Bridge server + Python script
+  - from: build-resources/bridge/
+    to: bridge/
+  # Embedded Python runtime
+  - from: build-resources/python-embed/
+    to: python-embed/
+  # App assets (icons)
+  - from: electron/assets/
+    to: assets/
+    filter:
+      - "**/*.png"
+      - "**/*.ico"
+  # Config template
+  - from: build-resources/config/
+    to: config/
+
+# ─── Windows (NSIS All-in-One) ─────────────────────────────────
+win:
+  target:
+    - target: nsis
+      arch:
+        - ia32  # 32-bit for Kiwoom OCX compatibility
+  icon: electron/assets/icon.png
+  artifactName: "AlphaSystem-Setup-${version}.${ext}"
+  publisherName: 한국AI투자센터
+  # Request admin for Kiwoom OCX registration
+  requestedExecutionLevel: requireAdministrator
+
+nsis:
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+  installerIcon: electron/assets/icon.ico
+  uninstallerIcon: electron/assets/icon.ico
+  installerHeaderIcon: electron/assets/icon.ico
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: ALPHA System
+  menuCategory: 한국AI투자센터
+  license: LICENSE.txt
+  language: 1042  # Korean
+  installerLanguages:
+    - ko
+  # Custom NSIS script — includes broker selection page + auto-install
+  include: electron/installer.nsh
+  warningsAsErrors: false
+  # Allow NSIS to access build-resources for File commands
+  artifactName: "AlphaSystem-Setup-${version}.${ext}"
+
+# ─── macOS ─────────────────────────────────────────────────────
+mac:
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+  icon: electron/assets/icon.png
+  category: public.app-category.finance
+  artifactName: "AlphaSystem-${version}-${arch}.${ext}"
+
+dmg:
+  title: ALPHA System
+  backgroundColor: "#0a0a0f"
+
+# ─── Auto Update (GitHub Releases) ────────────────────────────
+publish:
+  provider: github
+  owner: alphakai
+  repo: alpha-system-desktop
+  releaseType: release

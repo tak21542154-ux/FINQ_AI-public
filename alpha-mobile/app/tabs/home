@@ -1,0 +1,181 @@
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, Image } from 'react-native';
+import { PinkButton } from '../components/PinkButton';
+
+const HomeTab = () => {
+  return (
+    <View style={styles.container}>
+      <View style={styles.headerBar}>
+        <Image source={require('../../assets/logo.png')} style={styles.logo} />
+        <Text style={styles.title}>상담원연결</Text>
+        <View style={styles.iconContainer}>
+          <Image source={require('../../assets/icons/logout.png')} style={styles.icon} />
+          <Image source={require('../../assets/icons/chat.png')} style={styles.icon} />
+          <Image source={require('../../assets/icons/refresh.png')} style={styles.icon} />
+          <Image source={require('../../assets/icons/settings.png')} style={styles.icon} />
+        </View>
+      </View>
+      <View style={styles.tabBar}>
+        <Text style={styles.tabText}>홈</Text>
+        <Text style={styles.tabText}>시스템</Text>
+        <Text style={styles.tabText}>계좌</Text>
+        <Text style={styles.tabText}>정보</Text>
+        <Text style={styles.tabText}>시세</Text>
+      </View>
+      <View style={styles.contentContainer}>
+        <View style={styles.accountDropdown}>
+          <Text style={styles.dropdownText}>1.모의투자</Text>
+        </View>
+        <PinkButton title="실행중 ▼" />
+        <View style={styles.indexBar}>
+          <Text style={styles.indexText}>코스피</Text>
+          <Text style={styles.indexText}>코스닥</Text>
+        </View>
+        <View style={styles.cardContainer}>
+          <View style={styles.cardItem}>
+            <Text style={styles.cardText}>추정자산</Text>
+            <Text style={styles.cardValue}>1,000,000</Text>
+          </View>
+          <View style={styles.cardItem}>
+            <Text style={styles.cardText}>당일손익</Text>
+            <Text style={styles.cardValue}>+50,000</Text>
+          </View>
+          <View style={styles.cardItem}>
+            <Text style={styles.cardText}>총매입</Text>
+            <Text style={styles.cardValue}>500,000</Text>
+          </View>
+          <View style={styles.cardItem}>
+            <Text style={styles.cardText}>총평가</Text>
+            <Text style={styles.cardValue}>1,200,000</Text>
+          </View>
+          <View style={styles.cardItem}>
+            <Text style={styles.cardText}>총손익</Text>
+            <Text style={styles.cardValue}>+50,000</Text>
+          </View>
+          <View style={styles.cardItem}>
+            <Text style={styles.cardText}>수익률</Text>
+            <Text style={styles.cardValue}>+5.0%</Text>
+          </View>
+          <View style={styles.cardItem}>
+            <Text style={styles.cardText}>당일매도</Text>
+            <Text style={styles.cardValue}>10,000</Text>
+          </View>
+          <View style={styles.cardItem}>
+            <Text style={styles.cardText}>매수가능액</Text>
+            <Text style={styles.cardValue}>500,000</Text>
+          </View>
+        </View>
+        <Text style={styles.statusBar}>로그 분석 접속중...</Text>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#1a1a2e',
+  },
+  headerBar: {
+    height: 60,
+    backgroundColor: '#2a2a4a',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    marginRight: 16,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  iconContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  icon: {
+    width: 24,
+    height: 24,
+    marginLeft: 8,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    padding: 16,
+    backgroundColor: '#2a2a4a',
+  },
+  tabText: {
+    color: '#ffffff',
+    fontSize: 16,
+  },
+  contentContainer: {
+    flex: 1,
+    padding: 16,
+  },
+  accountDropdown: {
+    height: 40,
+    backgroundColor: '#2a2a4a',
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  dropdownText: {
+    color: '#ffffff',
+    fontSize: 16,
+  },
+  pinkButton: {
+    backgroundColor: '#FF2D55',
+    padding: 16,
+    borderRadius: 8,
+    marginTop: 16,
+  },
+  indexBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 16,
+    backgroundColor: '#2a2a4a',
+  },
+  indexText: {
+    color: '#ffffff',
+    fontSize: 16,
+  },
+  cardContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    backgroundColor: '#2a2a4a',
+    padding: 16,
+  },
+  cardItem: {
+    width: '33.3%',
+    padding: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cardText: {
+    color: '#ffffff',
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  cardValue: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  statusBar: {
+    height: 40,
+    backgroundColor: '#2a2a4a',
+    justifyContent: 'center',
+    alignItems: 'center',
+    color: '#ffffff',
+    fontSize: 14,
+  },
+});
+
+export default HomeTab;

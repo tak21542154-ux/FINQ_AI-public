@@ -1,0 +1,45 @@
+# Monitoring
+prometheus-client==0.20.0
+
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+sqlalchemy==2.0.30
+pydantic==2.7.1
+pydantic-settings==2.3.0
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+# passlib 1.7.4 는 bcrypt 4.1+ 에서 제거된 __about__.__version__ 을 읽어 깨진다.
+# bcrypt 5.x 설치 시 비밀번호 해시/검증이 전부 실패(prod 인증 장애) → 4.0.x 로 고정.
+bcrypt==4.0.1
+python-multipart==0.0.9
+aiosqlite==0.20.0
+httpx==0.27.0
+firebase-admin==6.5.0
+# Phase 7 보안 의존성
+cryptography>=41.0.0  # AES-256-GCM (app/core/encryption.py)
+
+# Cloudflare R2 / S3 호환 스토리지
+boto3>=1.34.0
+
+# 스팸 정리 DB 접속
+pymysql>=1.1.0
+
+# v9 WILD_SNIPER — Binance Spot 자동매매 봇 (멀티스레드 ccxt)
+ccxt>=4.3.0
+
+# v9.2 autoresearch + paper trading — 한국 주식 데이터 (KOSPI 일봉)
+finance-datareader>=0.9.50
+
+# pytest 추가 — 테스트 timeout 지원 (CI 안전장치)
+pytest-timeout>=2.3.0
+pytest-asyncio>=0.23.0
+
+# v9.4 KIS WebSocket 실시간 시세 (옵트인 서비스)
+websockets>=12.0
+
+# Render 배포 — Postgres 드라이버 (DATABASE_URL=postgresql://...)
+psycopg2-binary>=2.9.9
+
+# 2026-11 — 경제지표 일정/13F HTML 파싱 (TradingView·dataroma)
+beautifulsoup4>=4.12
+lxml>=5.0

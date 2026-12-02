@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>핀큐AI</title>
+    <script>
+      // Q-196 — 테마는 React 부팅 후 App.tsx useLayoutEffect(useAccessibilityStore)에서야
+      // 적용돼, 라이트를 고른 사용자는 부팅마다 다크 화면이 잠깐 보였다. 번들 로드·zustand
+      // persist 재수화를 기다리지 않고 첫 페인트 전에 동기 인라인 스크립트로 직접
+      // localStorage 를 읽어 html.light 를 미리 건다(이 앱은 CSP 헤더를 두지 않아
+      // electron/main.ts 에서 인라인 스크립트가 막히지 않음을 확인했다 — 막히는 경우라면
+      // preload 에서 contextBridge 로 읽은 값을 postMessage 로 넘기는 경로가 대안이다).
+      // 키 없음·파싱 실패 시 기존 기본값(다크, 클래스 미부착)을 그대로 둔다.
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('alpha-accessibility-v1')
+          if (!raw) return
+          if (JSON.parse(raw).state.theme === 'light') {
+            document.documentElement.classList.add('light')
+          }
+        } catch (e) {
+          /* 손상된 값 — 기존 기본값 유지 */
+        }
+      })()
+    </script>
+    <style>
+      /*
+        폰트는 설치파일에 넣어 두고 로컬에서만 읽는다 — 데스크톱 앱은 네트워크가
+        느리거나 없어도 떠야 한다. 예전에는 두 가지가 잘못돼 있었다:
+
+        1) Pretendard 의 @font-face src 가 **폰트가 아니라 CSS 파일** 을 가리켰다.
+           브라우저가 그 CSS 를 폰트로 파싱하려다 실패해(OTS parsing error) 결국
+           Pretendard 가 한 번도 적용된 적이 없고 system-ui 로 떨어졌다.
+        2) JetBrains Mono 를 Google Fonts 에서 받았다 — 앱 시작 때마다 외부 요청이
+           걸려, 느린 회선에서는 글자가 늦게 그려졌다.
+
+        둘 다 로컬 가변폰트로 대체했다(합계 2MB). 굵기는 wght 축으로 커버된다.
+      */
+      @font-face {
+        font-family: 'Pretendard Variable';
+        src: url('./fonts/PretendardVariable.woff2') format('woff2-variations');
+        font-weight: 45 920;
+        font-style: normal;
+        font-display: swap;
+      }
+      /* index.css·tailwind 가 'Pretendard' 이름으로도 참조하므로 같은 파일을 한 번 더 건다 */
+      @font-face {
+        font-family: 'Pretendard';
+        src: url('./fonts/PretendardVariable.woff2') format('woff2-variations');
+        font-weight: 45 920;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'JetBrains Mono';
+        src: url('./fonts/JetBrainsMono-Variable.woff2') format('woff2-variations');
+        font-weight: 100 800;
+        font-style: normal;
+        font-display: swap;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body, #root { height: 100%; overflow: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

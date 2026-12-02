@@ -1,0 +1,203 @@
+/* alphakai_animate.css — 알파카이 애니메이션 스타일 */
+
+/* ── Keyframes ── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInLeft {
+  from { opacity: 0; transform: translateX(-30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fadeInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(.9); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-12px); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes rotateIn {
+  from { opacity: 0; transform: rotate(-10deg) scale(.9); }
+  to   { opacity: 1; transform: rotate(0) scale(1); }
+}
+
+/* ── AOS 대체 (Intersection Observer 기반) ── */
+[data-aos] {
+  opacity: 0;
+  transition: opacity .6s ease, transform .6s ease;
+}
+
+[data-aos].aos-animate { opacity: 1; transform: none !important; }
+
+[data-aos="fade-up"]    { transform: translateY(30px); }
+[data-aos="fade-down"]  { transform: translateY(-30px); }
+[data-aos="fade-left"]  { transform: translateX(30px); }
+[data-aos="fade-right"] { transform: translateX(-30px); }
+[data-aos="zoom-in"]    { transform: scale(.9); }
+[data-aos="flip-left"]  { transform: rotateY(-20deg); }
+
+/* 딜레이 */
+[data-aos-delay="100"] { transition-delay: .1s; }
+[data-aos-delay="200"] { transition-delay: .2s; }
+[data-aos-delay="300"] { transition-delay: .3s; }
+[data-aos-delay="400"] { transition-delay: .4s; }
+[data-aos-delay="500"] { transition-delay: .5s; }
+[data-aos-delay="600"] { transition-delay: .6s; }
+
+/* ── 특수 애니메이션 클래스 ── */
+.animate-fade-up {
+  animation: fadeInUp .7s ease forwards;
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg,
+    rgba(255,255,255,0) 0%,
+    rgba(255,255,255,.08) 50%,
+    rgba(255,255,255,0) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+/* ── 히어로 진입 애니메이션 ── */
+.hero-content .hero-eyebrow  { animation: fadeInUp  .6s ease .1s both; }
+.hero-content .hero-title    { animation: fadeInUp  .7s ease .2s both; }
+.hero-content .hero-subtitle { animation: fadeInUp  .7s ease .3s both; }
+.hero-content .hero-cta      { animation: fadeInUp  .7s ease .4s both; }
+.hero-content .hero-stats    { animation: fadeInUp  .7s ease .5s both; }
+.hero-widget                 { animation: fadeInRight .8s ease .3s both; }
+
+/* ── 실시간 수익 위젯 카운터 ── */
+.profit-value { animation: countUp .5s ease; }
+
+/* ── 호버 효과 ── */
+.hover-lift {
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 30px rgba(0,0,0,.35);
+}
+
+/* ── 로딩 스피너 ── */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255,255,255,.2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── 수익 숫자 플립 ── */
+.profit-flip {
+  display: inline-block;
+  animation: rotateIn .4s ease;
+}
+
+/* ── 파티클 배경 ── */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: float 6s ease-in-out infinite;
+}
+
+.particle:nth-child(even) { animation-direction: reverse; }
+.particle:nth-child(3n)   { animation-duration: 8s; }
+.particle:nth-child(5n)   { animation-duration: 5s; }
+
+/* ── 스크롤 인디케이터 ── */
+.scroll-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255,255,255,.4);
+  font-size: .75rem;
+  animation: fadeIn 2s ease 1s both;
+}
+
+.scroll-indicator .arrow {
+  width: 20px;
+  height: 20px;
+  border-right: 2px solid rgba(255,255,255,.3);
+  border-bottom: 2px solid rgba(255,255,255,.3);
+  transform: rotate(45deg);
+  animation: bounce 1.5s ease infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: rotate(45deg) translateY(0); }
+  50%       { transform: rotate(45deg) translateY(6px); }
+}
+
+/* ── 타이핑 커서 ── */
+.typing::after {
+  content: '|';
+  animation: blink .7s step-end infinite;
+  color: #e94560;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* ── 그라데이션 테두리 ── */
+.gradient-border {
+  position: relative;
+  background: linear-gradient(#1a1a2e, #1a1a2e) padding-box,
+              linear-gradient(135deg, #e94560, #f5a623) border-box;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+/* ── 글로우 효과 ── */
+.glow-red  { box-shadow: 0 0 20px rgba(233,69,96,.3); }
+.glow-green { box-shadow: 0 0 20px rgba(0,212,170,.3); }
+
+/* ── 반응형 ── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  [data-aos] { transition: none !important; }
+}

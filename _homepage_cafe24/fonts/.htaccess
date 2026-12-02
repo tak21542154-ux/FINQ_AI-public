@@ -1,0 +1,22 @@
+# 핀큐AI 랜딩 본문 폰트(Pretendard 서브셋) 캐시 정책
+#
+# 왜: 이 폴더의 woff2 는 122KB 인데 서버가 Cache-Control 을 주지 않아,
+#     재방문자가 매번 다시 받거나 최소한 확인 요청(revalidate)을 보냈다.
+#     내용이 고정된 자산이라 길게 캐시하는 편이 맞다.
+#
+# ★주의★ 파일명이 같으면 브라우저가 1년간 옛 폰트를 계속 쓴다.
+#        폰트 내용을 바꿀 때는 **반드시 파일명을 바꾸고**(예: Pretendard.subset.v2.woff2)
+#        finqai.php 의 @font-face·preload 경로도 함께 고칠 것.
+#
+# 지원하지 않는 서버에서도 안전하도록 IfModule 로 감쌌다(모듈 없으면 조용히 무시).
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(woff2?|ttf|otf|eot)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>

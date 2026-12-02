@@ -1,0 +1,38 @@
+# ★2026-09-07/09 실측(180회차)★ 이 파일 전체는 Apache 전용 문법인데,
+# 실제 카페24 서버는 nginx다(`curl -I` 결과: Server: nginx). nginx는
+# .htaccess를 아예 읽지 않는다 - 아래 HTTPS 강제·보안 헤더 전부가
+# 실제로는 한 번도 걸린 적이 없었다(finqai.php·trial.php·consult.php·
+# download.php가 http://로도 평문 그대로 열리는 것으로 실측 확인).
+# 그래서 그 4개 페이지에는 같은 내용을 PHP header()로 직접 넣었다
+# (nginx·Apache 어느 쪽이든 동작). 여기 이 파일은 "의도했던 설정"의
+# 기록으로 남겨 두되, 여기만 고쳐서는 실제로 아무것도 안 바뀐다는
+# 것을 남긴다 - 다음에 새 카페24 페이지를 추가할 때도 PHP header()로
+# 직접 넣어야 한다.
+
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# 보안 헤더
+Header set X-Content-Type-Options "nosniff"
+Header set X-Frame-Options "SAMEORIGIN"
+Header set X-XSS-Protection "1; mode=block"
+
+# PHP 설정
+php_value upload_max_filesize 10M
+php_value post_max_size 10M
+php_value max_execution_time 30
+
+# 에러 페이지
+ErrorDocument 404 /404.html
+ErrorDocument 500 /500.html
+
+# 캐시 설정
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/jpg "access plus 1 month"
+ExpiresByType image/jpeg "access plus 1 month"
+ExpiresByType image/png "access plus 1 month"
+ExpiresByType text/css "access plus 1 week"
+ExpiresByType application/javascript "access plus 1 week"
+</IfModule>

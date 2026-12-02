@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  핀큐AI 사이트맵.
+  종전 파일은 index.php 1건 · http:// · lastmod 2021 로 5년 이상 낡아 있어,
+  실제 서비스 페이지(finqai.php 등)가 검색엔진에 알려지지 않았다.
+  기존 index.php 항목은 유지하고 나머지를 추가했으며, 프로토콜만 실제 서비스와 같은 https 로 맞췄다.
+  lastmod 는 실제 갱신일을 아는 페이지에만 표기한다(모르는 페이지는 생략 — 허위 표기 금지).
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
+            http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
+
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/</loc>
+    <lastmod>2026-08-17</lastmod>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/index.php</loc>
+    <lastmod>2026-08-17</lastmod>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- 핀큐AI 리뉴얼 랜딩 (주력 유입 페이지) — lastmod 는 git 커밋 이력으로 아는 실제 갱신일이다.
+       116회차 실측: 8월 17일(사이트맵을 처음 넣은 날) 이후로도 이 페이지는 계속 갱신됐는데
+       lastmod 만 그 날짜에 멈춰 있었다 — 검색엔진에 «안 바뀌었다» 고 알리고 있던 셈이다.
+       233회차: 같은 문제가 재발해 있었다 — 9월 6일 이후에도(HowTo JSON-LD·apple-touch-icon
+       등) 10월 11일까지 계속 갱신됐는데 lastmod는 다시 9월 6일에 멈춰 있었다. git 커밋
+       이력(git log, finqai.php 경로 한정) 실측으로 10-11 확인 후 갱신.
+       Q-123(2026-10-27): 또 재발 — 10-11 이후 Q-122(`bbb415d`, 연동 거부 증권사 안내
+       제거로 GUIDE_URL_BY_NAME 2키 변경)가 실제로 이 파일을 또 고쳤는데 lastmod는
+       그대로였다. `git log`(follow 옵션) 실측으로 10-27 확인 후 갱신. -->
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/finqai.php</loc>
+    <lastmod>2026-10-27</lastmod>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- 172회차: trial·download·consult 도 실제 갱신일을 이제 안다(git 커밋 이력,
+       2026-09-06 — GA4 도입·전화번호 버그 수정 등 실제 내용 변경). 116회차와 같은
+       정책("모르는 페이지는 생략, 아는 페이지는 허위 없이 표기")을 그대로 적용해
+       추가했을 뿐, 새 규칙을 만들지 않았다.
+       233회차: 셋 다 172회차 이후 각자 다시 갱신됐는데 lastmod가 그대로였다(같은 git 커밋
+       이력 실측으로 trial 09-16·download 09-17·consult 09-15 확인 후 갱신).
+       Q-123(2026-10-27): 또 재발 — trial 은 233회차 이후 Q-122(`bbb415d`, SUPPORTED_ALIAS
+       4키 제거)로 10-27 에 다시 갱신됐는데 lastmod는 09-16 에 멈춰 있었다(10-27 확인 후 갱신).
+       download·consult 는 `git log`(follow 옵션) 최상단이 2026-10-23 저장소 flatten 이관 커밋
+       (`370ef00`)으로 나오는데 이건 경로만 바꾼 100% rename(diff 0줄, 내용 변경 아님) —
+       실제 마지막 내용 변경은 바로 그 이전 커밋 `c9e7e97e`(「trial·download·consult 본문
+       어절 단위 줄바꿈」, 역시 2026-10-23)다. 두 날짜가 같아 이번엔 결과값이 안 바뀌지만,
+       다음에 이 파일을 다시 볼 때 follow 옵션 git log 최상단(-1) 커밋이 rename 뿐인지 먼저 확인할 것
+       (diff 0줄이면 그 이전 커밋으로 넘어가야 함 — 아니면 "이관일"을 "콘텐츠 갱신일"로
+       오인해 또 거짓 lastmod 를 적게 된다). -->
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/trial.php</loc>
+    <lastmod>2026-10-27</lastmod>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/download.php</loc>
+    <lastmod>2026-10-23</lastmod>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/consult.php</loc>
+    <lastmod>2026-10-23</lastmod>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- 190회차: doc/experience.php — 헤더·푸터가 전 페이지에서 링크하는 실제
+       무료체험 신청 경로(187~189회차 실측으로 확인). 검색엔진 사이트맵엔
+       빠져 있었다 — 실제로 있고 작동하는 전환 페이지가 발견될 길이 하나
+       줄어 있던 셈이다. lastmod는 188회차가 죽은 백엔드 주소를 고친 실제
+       갱신일(git 커밋 이력)을 그대로 적는다(116회차 정책과 동일: 모르면
+       생략, 알면 허위 없이 표기).
+       233회차: 190회차 기록 이후에도 212·218회차에서 한 번 더 갱신됐다(git 커밋 이력·
+       메시지까지 확인, 마지막 갱신은 218회차 09-17 파비콘 통일).
+       Q-123(2026-10-27): 또 재발 — 218회차 이후 Q-122(`bbb415d`, SUPPORTED_ALIAS 4키
+       제거)로 10-27 에 다시 갱신됐는데 lastmod는 09-17 에 멈춰 있었다. `git log`(follow 옵션)
+       실측으로 10-27 확인 후 갱신. -->
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/doc/experience.php</loc>
+    <lastmod>2026-10-27</lastmod>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- 221회차: doc/alpha.php — header.php·footer.php 나비게이션이 doc/experience.php와
+       나란히("ALPHA 소개") 실제로 링크하는 페이지인데, 190회차가 doc/experience.php를
+       넣을 때 이 페이지는 같이 못 챙겨서 사이트맵에서만 빠져 있었다(190회차와 같은
+       이유 — 실제로 있고 작동하는 페이지가 발견될 길이 하나 줄어 있던 셈). lastmod는
+       git 커밋 이력으로 아는 실제 갱신일(218회차, 파비콘 통일) 그대로다.
+       Q-123(2026-10-27): `git log`(follow 옵션) 최상단이 2026-10-23 저장소 flatten 이관
+       커밋(`370ef00`, 경로만 바꾼 100% rename·diff 0줄)으로 나와 그 날짜를 그대로
+       쓰면 안 됨 — 실제 마지막 내용 변경은 바로 그 이전 커밋 `0a18073d`(「doc 3개 페이지
+       폰 1열 그리드·어절 줄바꿈」, 역시 2026-10-23)다. 09-17 → 10-23 로 갱신. -->
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/doc/alpha.php</loc>
+    <lastmod>2026-10-23</lastmod>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/bbs/content.php?co_id=provision</loc>
+    <priority>0.3</priority>
+  </url>
+
+  <url>
+    <loc>https://xn--ai-ro2im86dohhp4oltbovl.com/bbs/content.php?co_id=privacy</loc>
+    <priority>0.3</priority>
+  </url>
+
+</urlset>

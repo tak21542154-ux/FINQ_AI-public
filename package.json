@@ -1,0 +1,40 @@
+{
+  "name": "alpha-system-desktop",
+  "version": "1.0.0",
+  "description": "ALPHA System - AI 기반 시스템 트레이딩 데스크톱 클라이언트 | 한국AI투자센터",
+  "main": "electron/main.js",
+  "author": {
+    "name": "한국AI투자센터",
+    "email": "support@alphakai.kr",
+    "url": "https://alphakai.kr"
+  },
+  "homepage": "https://alphakai.kr",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "cross-env NODE_ENV=development electron .",
+    "build:icons": "node electron/assets/generate-icons.js",
+    "build:prepare": "node scripts/prepare-build.js",
+    "build:win": "npm run build:prepare && electron-builder --win --ia32",
+    "build:mac": "npm run build:prepare && electron-builder --mac",
+    "build": "npm run build:prepare && electron-builder --win --ia32",
+    "pack": "electron-builder --dir",
+    "postinstall": "electron-builder install-app-deps",
+    "web:dev": "cd alpha-web-trading && npm run dev",
+    "web:build": "cd alpha-web-trading && npm run build"
+  },
+  "dependencies": {
+    "electron-log": "^5.1.7",
+    "electron-updater": "^6.2.1"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3",
+    "sharp": "^0.33.4"
+  },
+  "build": {
+    "extends": null
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "cli": {
+    "version": ">= 5.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development",
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleDebug"
+      },
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "APP_ENV": "development",
+        "EXPO_PUBLIC_API_URL": "http://localhost:8000",
+        "EXPO_PUBLIC_WS_URL": "ws://localhost:8000/ws/realtime"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
+      },
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "APP_ENV": "preview",
+        "EXPO_PUBLIC_API_URL": "https://api.krai.co.kr",
+        "EXPO_PUBLIC_WS_URL": "wss://api.krai.co.kr/ws/realtime",
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a"
+      }
+    },
+    "production-apk": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "channel": "production",
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
+      },
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://api.krai.co.kr",
+        "EXPO_PUBLIC_WS_URL": "wss://api.krai.co.kr/ws/realtime",
+        "EAS_PROFILE_NOTE": "APK 직배포용 — production 과 같은 패키지(com.finqai.app)·같은 백엔드지만 app-bundle 이 아니라 설치 가능한 APK 를 낸다. 백엔드 /download 로 올려서 배포하고, APK_LATEST_VERSION(또는 finqai-1.2.0.apk 같은 파일명)을 맞춰 두면 앱 설정 화면이 새 버전을 고객에게 알린다. ★스토어 자동업데이트가 없다★"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production",
+      "android": {
+        "buildType": "app-bundle",
+        "gradleCommand": ":app:bundleRelease"
+      },
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://api.krai.co.kr",
+        "EXPO_PUBLIC_WS_URL": "wss://api.krai.co.kr/ws/realtime"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "serviceAccountKeyPath": "./google-service-account.json",
+        "track": "internal"
+      }
+    }
+  }
+}
